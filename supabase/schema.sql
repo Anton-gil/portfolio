@@ -1,0 +1,47 @@
+-- Run this once in the Supabase SQL editor.
+-- Row level security is on with no policies, so only the server's service role key can read or write.
+
+create table if not exists projects (
+  id uuid primary key,
+  slug text not null unique,
+  title text not null,
+  tagline text not null default '',
+  description text not null default '',
+  tags text[] not null default '{}',
+  year int,
+  link text,
+  repo text,
+  image text,
+  color text not null default '#7F77DD',
+  hidden boolean not null default false,
+  sort int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists posts (
+  id uuid primary key,
+  url text not null unique,
+  text text not null,
+  image text,
+  posted_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists tokens (
+  id uuid primary key,
+  name text not null,
+  hash text not null unique,
+  scopes text[] not null,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz
+);
+
+alter table projects enable row level security;
+alter table posts enable row level security;
+alter table tokens enable row level security;
+
+-- Public bucket for project images.
+insert into storage.buckets (id, name, public)
+values ('portfolio', 'portfolio', true)
+on conflict (id) do nothing;

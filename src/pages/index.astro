@@ -1,0 +1,775 @@
+---
+import '@fontsource-variable/pixelify-sans';
+import '@fontsource-variable/space-grotesk';
+import '../styles/base.css';
+import '../styles/site.css';
+import Pet from '../components/Pet.astro';
+import Rail from '../components/Rail.astro';
+import { profile } from '../data/profile';
+import {
+  siC, siCplusplus, siFastapi, siFigma, siFlask, siGit, siGithub, siGmail, siGooglecolab, siInstagram, siJavascript,
+  siJupyter, siKeras, siLangchain, siNumpy, siOpencv, siOpenjdk, siPandas, siPython, siPytorch, siScikitlearn,
+  siTensorflow, siYoutube,
+} from 'simple-icons';
+import type { SimpleIcon } from 'simple-icons';
+import { store } from '../lib/store';
+import type { Post, Project } from '../lib/types';
+
+let projects: Project[] = [];
+let posts: Post[] = [];
+try {
+  const [allProjects, latestPosts] = await Promise.all([store().listProjects(), store().listPosts(8)]);
+  projects = allProjects.filter((p) => !p.hidden);
+  posts = latestPosts;
+} catch (err) {
+  console.error('Could not load projects and posts', err);
+}
+
+// The page is the same for everyone, so the CDN can serve it and refresh it in the background.
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
+
+// The sections, top to bottom. The scenery changes as you go down, but the page only ever
+// names the content. `dark` is how much the scenery dims, `weather` picks the particles.
+const layers = [
+  { id: 'home', title: 'Home', color: '#eaf4fb', weather: 'snow', dark: 0 },
+  { id: 'about', title: 'About', color: '#8fe36a', weather: 'pollen', dark: 0 },
+  { id: 'projects', title: 'Projects', color: '#ffc93c', weather: 'pollen', dark: 0 },
+  { id: 'journey', title: 'Positions', color: '#6fd8ff', weather: 'dust', dark: 0.1 },
+  { id: 'research', title: 'Research', color: '#ffa54a', weather: 'dust', dark: 0.35 },
+  { id: 'posts', title: 'Posts', color: '#3ff0c4', weather: 'spores', dark: 0.5 },
+  { id: 'contact', title: 'Contact', color: '#ff6a3d', weather: 'embers', dark: 0.2 },
+];
+const layer = (i: number) => ({
+  id: layers[i].id,
+  'data-sec': '',
+  'data-title': layers[i].title,
+  'data-weather': layers[i].weather,
+  'data-dark': layers[i].dark,
+  style: `--acc:${layers[i].color}`,
+});
+const label = (i: number) => String(i).padStart(2, '0');
+
+// ---- Scenery. Terrain outlines are generated here and used as CSS masks, so every edge is made of whole blocks.
+const rng = (seed: number) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+const svgUrl = (w: number, h: number, d: string) =>
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
+
+/** A strip of ground `cols` blocks wide whose surface wanders between 1 and `max` blocks high. It repeats seamlessly. */
+function terrain(seed: number, max: number, cols = 24) {
+  const r = rng(seed);
+  const hs: number[] = [];
+  let h = 1 + Math.floor(r() * max);
+  for (let i = 0; i < cols; i++) {
+    const roll = r();
+    if (roll < 0.28) h--;
+    else if (roll > 0.72) h++;
+    h = Math.max(1, Math.min(max, h));
+    hs.push(h);
+  }
+  hs[cols - 1] = hs[0];
+  const edge = `M0 ${max}` + hs.map((height, i) => `V${max - height}H${i + 1}`).join('') + `V${max}Z`;
+  const cap = hs.map((height, i) => `M${i} ${max - height}h1v1h-1z`).join('');
+  return { hs, max, style: `--m:${svgUrl(cols, max, edge)};--c:${svgUrl(cols, max, cap)};--mh:${max}` };
+}
+
+/** The mountain the page starts on: a stepped peak with snow on its upper blocks. */
+function peak(cols = 22, rows = 14) {
+  const r = rng(11);
+  const hs = Array.from({ length: cols }, (_, i) =>
+    Math.max(1, Math.min(rows, Math.round(rows - Math.abs(i - (cols - 1) / 2) * 1.25 + (r() - 0.5) * 1.6))),
+  );
+  const body = `M0 ${rows}` + hs.map((h, i) => `V${rows - h}H${i + 1}`).join('') + `V${rows}Z`;
+  const snow = hs.map((h, i) => (h >= rows - 5 ? `M${i} ${rows - h}h1v${h >= rows - 2 ? 2 : 1}h-1z` : '')).join('');
+  return { hs, rows, body: svgUrl(cols, rows, body), snow: svgUrl(cols, rows, snow) };
+}
+
+/** Lets the mascot stand on a piece of terrain: its column heights, in blocks, and how tall its outline is. */
+const ground3d = (t: { hs: number[]; max: number }) => ({ 'data-hs': JSON.stringify(t.hs), 'data-mh': t.max, 'data-lift': 0.2 });
+
+const mountain = peak();
+const farRange = terrain(5, 8, 48);
+const midRange = terrain(9, 7, 48);
+const cliff = terrain(21, 3);
+const hills = terrain(8, 4, 48);
+const ground = terrain(34, 2);
+const stoneEdge = terrain(17, 3);
+const ceiling = terrain(23, 4);
+const caveFloor = terrain(29, 3);
+const hellEdge = terrain(31, 3);
+const caveRock = terrain(41, 3);
+
+// Crystals stand on the cave floor: x in blocks, height in blocks, and two colours.
+const gems = [
+  [1.2, 1.6, '#b98bff', '#7a4fe0'], [1.9, 1, '#d6b8ff', '#9a6cf0'], [14, 1.3, '#7fe3ff', '#2bb8d6'],
+  [23.4, 1.8, '#b98bff', '#7a4fe0'], [24.1, 1.1, '#7fe3ff', '#2bb8d6'], [33, 1.4, '#d6b8ff', '#9a6cf0'],
+] as const;
+const onCaveFloor = (x: number) => caveRock.hs[Math.floor(x) % 24];
+
+// ---- Inventory. Every skill becomes an item slot with a pixel icon and a short label.
+const groupColors: Record<string, string> = {
+  Languages: '#ffc93c',
+  'ML and DL': '#ff6a3d',
+  AI: '#b98bff',
+  Data: '#3ff0c4',
+  'Web and cloud': '#6fd8ff',
+  Tools: '#8fe36a',
+};
+// Official logos, from Simple Icons. They're drawn into the page at build time, so visitors download no extra script.
+const logos: Record<string, SimpleIcon> = {
+  Python: siPython, JavaScript: siJavascript, Java: siOpenjdk, C: siC, 'C++': siCplusplus,
+  PyTorch: siPytorch, TensorFlow: siTensorflow, Keras: siKeras, 'Scikit-learn': siScikitlearn, OpenCV: siOpencv,
+  Pandas: siPandas, NumPy: siNumpy, Jupyter: siJupyter, FastAPI: siFastapi, Flask: siFlask,
+  Git: siGit, LangChain: siLangchain, Figma: siFigma, Colab: siGooglecolab,
+};
+// Ideas with no logo, and brands Simple Icons doesn't carry, get a plain line icon in their group's colour.
+const database = '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>';
+const lineIcons: Record<string, string> = {
+  SQL: database,
+  ChromaDB: database,
+  AWS: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/>',
+  Matplotlib: '<path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-7"/>',
+  'Computer vision': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  NLP: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+  RAG: '<path d="M14 3H6v18h6"/><path d="M14 3l4 4v5"/><circle cx="16.5" cy="16.5" r="3"/><path d="M19 19l2.5 2.5"/>',
+  LLMs: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  'Reinforcement learning': '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+  ASR: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
+  'REST APIs': '<path d="M8 4C6 4 5 5 5 7v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3"/>',
+};
+
+/** Brand colours that would vanish on the dark slots (black, navy) are shown light instead. */
+function onDark(hex: string): string {
+  const n = parseInt(hex, 16);
+  const lum = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  return lum < 0.28 ? '#e9ecf5' : `#${hex}`;
+}
+
+const skills = profile.skills.flatMap((g) =>
+  g.items.map((name) => {
+    const group = groupColors[g.group] ?? '#eef0f7';
+    const logo = logos[name];
+    return logo
+      ? { name, group: g.group, groupColor: group, color: onDark(logo.hex), logo: `<path d="${logo.path}"/>`, filled: true }
+      : { name, group: g.group, groupColor: group, color: group, logo: lineIcons[name] ?? database, filled: false };
+  }),
+);
+
+// Where things stand, in blocks from the bottom of their section.
+const onCliff = (col: number) => 3 + cliff.hs[col % 24];
+const onGround = (col: number) => 4 + ground.hs[col % 24];
+const pines = [1, 4, 8, 15, 19, 22, 27, 31, 36];
+const oaks = [2, 7, 16, 21, 28, 35];
+const flowers = [
+  [4, '#ff6b8a'], [5, '#ffd24a'], [10, '#ffffff'], [12, '#ff6b8a'], [18, '#c78bff'], [24, '#ffd24a'], [30, '#ff6b8a'], [33, '#ffffff'],
+] as const;
+const fallCol = 11;
+
+/** A small symmetric block pattern in the project's colour, used when it has no image. */
+function banner(id: string, color: string) {
+  let seed = 7;
+  for (const ch of id) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
+  const r = rng(seed);
+  let rects = '';
+  for (let y = 0; y < 6; y++) {
+    for (let x = 0; x < 8; x++) {
+      if (r() > 0.46) continue;
+      const o = (0.35 + r() * 0.65).toFixed(2);
+      rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${color}" opacity="${o}"/><rect x="${15 - x}" y="${y}" width="1" height="1" fill="${color}" opacity="${o}"/>`;
+    }
+  }
+  return rects;
+}
+
+// Social buttons at the bottom of the page. Any without a link in profile.ts are left out.
+const linkedinMark =
+  '<path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/>';
+const socials = [
+  { label: 'GitHub', href: profile.links.github, icon: `<path d="${siGithub.path}"/>`, color: '#eef0f7' },
+  { label: 'LinkedIn', href: profile.links.linkedin, icon: linkedinMark, color: '#4c9ff0' },
+  { label: 'YouTube', href: profile.links.youtube, icon: `<path d="${siYoutube.path}"/>`, color: `#${siYoutube.hex}` },
+  { label: 'Instagram', href: profile.links.instagram, icon: `<path d="${siInstagram.path}"/>`, color: `#${siInstagram.hex}` },
+].filter((s) => s.href);
+
+const date = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+
+// The name is split into letters so each one can drop into place.
+let letterIndex = 0;
+const nameWords = profile.name.split(' ').map((word) => [...word].map((ch) => ({ ch, i: letterIndex++ })));
+
+const pageData = {
+  projects: projects.map(({ id, title, tagline, description, tags, year, link, repo, image }) => ({
+    id,
+    title,
+    tagline,
+    description,
+    tags,
+    year,
+    link,
+    repo,
+    image,
+  })),
+  latestPost: posts[0]?.id ?? null,
+  email: profile.email,
+  github: profile.links.github,
+  linkedin: profile.links.linkedin,
+  cv: profile.cv,
+};
+// Escaping "<" keeps project text from closing the script tag early.
+const pageJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
+// ---- Search and AI visibility. The page is server-rendered, so crawlers see all the text; these add the context.
+const origin = (Astro.site ?? Astro.url).origin;
+const title = `${profile.name} · AI and Data Science Engineer, ${profile.location.split(',')[0]}`;
+const description = `${profile.name} is an AI and data science engineer and researcher in ${profile.location}, building machine learning, computer vision, NLP, RAG and LLM systems. Projects, research, experience and contact.`;
+const allSkills = profile.skills.flatMap((g) => g.items);
+const sameAs = [profile.links.github, profile.links.linkedin, profile.links.youtube, profile.links.instagram].filter(Boolean);
+const structured = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': `${origin}/#person`,
+      name: profile.name,
+      jobTitle: ['AI and Data Science Engineer', 'Machine Learning Engineer', 'AI Researcher'],
+      description: profile.intro,
+      url: origin,
+      image: `${origin}/og.png`,
+      email: `mailto:${profile.email}`,
+      address: { '@type': 'PostalAddress', addressLocality: 'Chennai', addressRegion: 'Tamil Nadu', addressCountry: 'IN' },
+      alumniOf: { '@type': 'CollegeOrUniversity', name: 'Loyola-ICAM College of Engineering and Technology (LICET)' },
+      knowsAbout: allSkills,
+      sameAs,
+    },
+    {
+      '@type': 'ProfilePage',
+      '@id': `${origin}/#page`,
+      url: origin,
+      name: title,
+      description,
+      mainEntity: { '@id': `${origin}/#person` },
+      hasPart: projects.map((p) => ({
+        '@type': 'CreativeWork',
+        name: p.title,
+        description: p.tagline,
+        keywords: p.tags.join(', '),
+        dateCreated: p.year ? String(p.year) : undefined,
+        url: p.link ?? p.repo ?? `${origin}/#projects`,
+        creator: { '@id': `${origin}/#person` },
+      })),
+    },
+  ],
+};
+const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="en" data-phase="day" data-gfx="low" data-motion="on" data-pet="on">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={profile.name} />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href={`${origin}/`} />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Summary for AI assistants" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:url" content={`${origin}/`} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={`${origin}/og.png`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${profile.name}, AI and data science engineer`} />
+    <meta property="profile:first_name" content={profile.name.split(' ')[0]} />
+    <meta property="profile:last_name" content={profile.name.split(' ').slice(1).join(' ')} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={`${origin}/og.png`} />
+    {import.meta.env.GOOGLE_SITE_VERIFICATION && <meta name="google-site-verification" content={import.meta.env.GOOGLE_SITE_VERIFICATION} />}
+    <meta name="theme-color" content="#07080d" />
+    <script type="application/ld+json" set:html={structuredJson} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      // Runs before paint: marks JS as on and applies saved settings so nothing flashes.
+      (function () {
+        var root = document.documentElement;
+        root.classList.add('js');
+        var get = function (key, fallback) {
+          try {
+            return localStorage.getItem(key) || fallback;
+          } catch (e) {
+            return fallback;
+          }
+        };
+        var now = new Date();
+        var hour = (now.getUTCHours() + 5.5 + now.getUTCMinutes() / 60) % 24;
+        var phase = hour < 5 ? 'night' : hour < 7 ? 'dawn' : hour < 17.5 ? 'day' : hour < 19 ? 'dusk' : 'night';
+        var sky = get('sky', 'dusk');
+        root.dataset.phase = sky === 'auto' ? phase : sky;
+        var weak =
+          (navigator.deviceMemory || 8) <= 2 ||
+          (navigator.hardwareConcurrency || 8) <= 2 ||
+          (navigator.connection && navigator.connection.saveData) ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var gfx = get('gfx', 'auto');
+        root.dataset.gfx = gfx === 'auto' ? (weak ? 'low' : 'high') : gfx;
+        root.dataset.motion = get('motion', 'on');
+        root.dataset.pet = get('pet', 'on');
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="boot" role="status">
+      <div class="boot-blocks" aria-hidden="true">
+        {['#6dbb45', '#866043', '#7d7d7d', '#3d3d43', '#ff7a00'].map((c, i) => <i style={`--c:${c};--i:${i}`} />)}
+      </div>
+      <p>Building the world</p>
+    </div>
+
+    <a class="skip btn" href="#about">Skip to content</a>
+
+    <header class="top">
+      <a class="chip brand" href="#home" data-go="home" aria-label={`${profile.name}, back to top`}>
+        <i aria-hidden="true"></i><b>{profile.name}</b>
+      </a>
+      <span class="spacer"></span>
+      <button class="btn small" id="open-settings" type="button" aria-label="Open settings">
+        <svg viewBox="0 0 8 8" aria-hidden="true"><path d="M0 1h3V0h2v1h3v1H5v1H3V2H0zM0 5h1V4h2v1h5v1H3v1H1V6H0z"></path></svg>
+      </button>
+      <button class="btn small" id="open-palette" type="button" aria-label="Open the command menu"><kbd>/</kbd><b>Menu</b></button>
+    </header>
+
+    <nav class="meter" aria-label="Layers, top to bottom">
+      <i id="pin" aria-hidden="true"></i>
+      <ol>
+        {
+          layers.map((l, i) => (
+            <li>
+              <a href={`#${l.id}`} data-go={l.id} style={`--c:${l.color}`} aria-current={i === 0 ? 'true' : 'false'}>
+                <span>{l.title}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div id="dark" aria-hidden="true"></div>
+    <div id="grade" aria-hidden="true"></div>
+    <canvas id="fx" aria-hidden="true"></canvas>
+
+    <main>
+      <div class="over">
+        <section class="sec sec-summit" {...layer(0)} aria-labelledby="summit-h">
+          <div class="scene" aria-hidden="true">
+            <i class="stars"></i>
+            <div class="sun"><i class="rays"></i></div>
+            <i class="cloud" style="--t:16%;--d:150s;--o:-40s"></i>
+            <i class="cloud big" style="--t:34%;--d:210s;--o:-120s"></i>
+            <i class="cloud" style="--t:52%;--d:180s;--o:-10s"></i>
+            <i class="range far plx" style={`${farRange.style};--plx:12`}></i>
+            <i class="range mid plx" style={`${midRange.style};--plx:7`}></i>
+            <!-- Two offset copies behind the mountain draw its side and top faces, so the steps look solid. -->
+            <div class="peak plx ex-side" style={`--m:${mountain.body};--plx:3`}><i class="peak-snow" style={`--m:${mountain.snow}`}></i></div>
+            <div class="peak plx ex-top" style={`--m:${mountain.body};--plx:3`}><i class="peak-snow" style={`--m:${mountain.snow}`}></i></div>
+            <div
+              class="peak plx"
+              style={`--m:${mountain.body};--plx:3`}
+              data-hs={JSON.stringify(mountain.hs)}
+              data-mh={mountain.rows}
+              data-repeat="no"
+              data-lift="0.2"
+            >
+              <i class="peak-snow" style={`--m:${mountain.snow}`}></i>
+            </div>
+            <i class="mist"></i>
+          </div>
+          <div class="wrap hero">
+            <p class="eyebrow">{profile.location}</p>
+            <h1 class="drop" id="summit-h" aria-label={profile.name}>
+              {
+                nameWords.map((word) => (
+                  <>
+                    <span class="word" aria-hidden="true">
+                      {word.map(({ ch, i }) => <span style={`--i:${i}`}>{ch}</span>)}
+                    </span>{' '}
+                  </>
+                ))
+              }
+            </h1>
+            <p class="role">
+              <span id="typed" data-phrases={JSON.stringify(profile.roles)}>{profile.roles[0]}</span><i class="caret" aria-hidden="true"></i>
+            </p>
+            <p class="lead">{profile.intro}</p>
+            <div class="actions">
+              <a class="btn primary" href="#projects" data-go="projects">See my work</a>
+              <a class="btn" href="#contact" data-go="contact">Get in touch</a>
+            </div>
+            <p class="cue" aria-hidden="true"><i></i>Scroll</p>
+          </div>
+        </section>
+
+        <section class="sec sec-plateau" {...layer(1)} aria-labelledby="about-h">
+          <div class="scene" aria-hidden="true">
+            <i class="cloud big" style="--t:8%;--d:190s;--o:-70s"></i>
+            <i class="cloud" style="--t:30%;--d:160s;--o:-130s"></i>
+            <div class="terrain cliff ex-side" style={cliff.style}><i class="cap m-grass"></i></div>
+            <div class="terrain cliff ex-top" style={cliff.style}><i class="cap m-grass"></i></div>
+            <div class="terrain cliff" style={cliff.style} {...ground3d(cliff)}><i class="cap m-grass"></i><i class="fog"></i></div>
+            <i class="fall" style={`--x:${fallCol};--h:${onCliff(fallCol) + 4}`}></i>
+            {pines.map((col, i) => <i class={`tree pine${i % 3 === 1 ? ' s' : ''}`} style={`--x:${col};--y:${onCliff(col)}`} />)}
+          </div>
+          <div class="wrap">
+            <header class="head" data-reveal>
+              <p class="eyebrow">{label(1)}</p>
+              <h2 id="about-h">About me</h2>
+            </header>
+            <div class="duo">
+              <div class="glass" data-reveal data-perch>
+                {profile.about.map((text) => <p>{text}</p>)}
+                <ul class="tags">{profile.facts.map((fact) => <li>{fact}</li>)}</ul>
+              </div>
+              <div class="glass inv" data-reveal data-perch style="--i:1">
+                <div class="inv-head">
+                  <h3>Inventory</h3>
+                  <p class="inv-count">{skills.length} items</p>
+                </div>
+                <ul class="slots" id="slots">
+                  {
+                    skills.map((s) => (
+                      <li class="slot" style={`--c:${s.color};--g:${s.groupColor}`} data-group={s.group}>
+                        <svg
+                          class={s.filled ? 'logo' : 'logo line'}
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          set:html={s.logo}
+                        />
+                        <span>{s.name}</span>
+                      </li>
+                    ))
+                  }
+                </ul>
+                <div class="legend" role="group" aria-label="Show one group">
+                  {
+                    profile.skills.map((g) => (
+                      <button type="button" data-filter={g.group} aria-pressed="false" style={`--c:${groupColors[g.group]}`}>
+                        {g.group}
+                      </button>
+                    ))
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec sec-plains" {...layer(2)} aria-labelledby="projects-h">
+          <div class="scene" aria-hidden="true">
+            <i class="cloud" style="--t:6%;--d:170s;--o:-20s"></i>
+            <i class="cloud big" style="--t:24%;--d:230s;--o:-150s"></i>
+            <i class="range hills plx" style={`${hills.style};--plx:4`}></i>
+            <div class="terrain ground ex-side" style={ground.style}><i class="cap m-grass"></i></div>
+            <div class="terrain ground ex-top" style={ground.style}><i class="cap m-grass"></i></div>
+            <div class="terrain ground" style={ground.style} {...ground3d(ground)}><i class="cap m-grass"></i></div>
+            {oaks.map((col, i) => <i class={`tree${i % 2 ? ' s' : ''}`} style={`--x:${col};--y:${onGround(col)}`} />)}
+            {flowers.map(([col, color]) => <i class="flower" style={`--x:${col}.4;--y:${onGround(col)};--f:${color}`} />)}
+          </div>
+          <div class="wrap">
+            <header class="head" data-reveal>
+              <p class="eyebrow">{label(2)}</p>
+              <h2 id="projects-h">Projects</h2>
+              <p>Things I've built, from hackathon weekends to hospital research.</p>
+            </header>
+          </div>
+          {
+            projects.length ? (
+              <Rail label="Projects">
+                {projects.map((p, i) => (
+                  <article class="slab" data-reveal data-perch style={`--i:${Math.min(i, 5)};--acc:${p.color}`}>
+                    {p.image ? (
+                      <img class="banner" src={p.image} alt="" loading="lazy" decoding="async" />
+                    ) : (
+                      <svg class="banner" viewBox="0 0 16 6" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true" set:html={banner(p.id, p.color)} />
+                    )}
+                    <h3>{p.title}</h3>
+                    <p>{p.tagline}</p>
+                    <ul class="tags">
+                      {p.year && <li>{p.year}</li>}
+                      {p.tags.slice(0, 3).map((tag) => <li>{tag}</li>)}
+                    </ul>
+                    <button class="btn small" type="button" data-project={p.id}>
+                      Details<span class="sr-only"> about {p.title}</span>
+                    </button>
+                  </article>
+                ))}
+              </Rail>
+            ) : (
+              <div class="wrap">
+                <p class="glass">Projects appear here once they're added in the editor.</p>
+              </div>
+            )
+          }
+        </section>
+      </div>
+
+      <div class="under">
+        <section class="sec sec-stone" {...layer(3)} aria-labelledby="journey-h">
+          <div class="scene" aria-hidden="true">
+            <i class="edge e-stone" style={stoneEdge.style}></i>
+            <i class="ore o-diamond" style="--x:1;--y:3"></i>
+            <i class="ore o-gold" style="--x:3;--y:9;--o:-1s"></i>
+            <i class="ore o-ruby" style="--x:0;--y:13;--o:-2s"></i>
+            <i class="ore o-emerald" style="--x:6;--y:1;--o:-1.5s"></i>
+            <i class="ore o-gold" style="--x:17;--y:2;--o:-.5s"></i>
+            <i class="ore o-diamond" style="--x:22;--y:11;--o:-2.5s"></i>
+            <i class="ore o-ruby" style="--x:24;--y:4;--o:-1.2s"></i>
+            <i class="ore o-emerald" style="--x:29;--y:8"></i>
+            <i class="ore o-diamond" style="--x:34;--y:2;--o:-.8s"></i>
+          </div>
+          <div class="wrap">
+            <header class="head" data-reveal>
+              <p class="eyebrow">{label(3)}</p>
+              <h2 id="journey-h">Positions</h2>
+              <p>Where I've worked and studied, most recent first.</p>
+            </header>
+          </div>
+          <Rail label="Positions" cart>
+            {
+              profile.positions.map((job, i) => (
+                <article class={`slab${job.points.length ? ' wide' : ' mini'}`} data-reveal data-perch style={`--i:${Math.min(i, 5)}`}>
+                  <p class="eyebrow">{job.kind}{job.when && ` · ${job.when}`}</p>
+                  <h3>{job.title}</h3>
+                  <p class="org">{job.org}</p>
+                  {job.points.length > 0 && <ul class="points">{job.points.map((point) => <li>{point}</li>)}</ul>}
+                </article>
+              ))
+            }
+          </Rail>
+        </section>
+
+        <section class="sec sec-caves" {...layer(4)} aria-labelledby="research-h">
+          <div class="scene" aria-hidden="true">
+            <!-- A small-block back wall drifts slower than the big rock in front, which gives the cave depth. -->
+            <i class="backwall plx" style="--plx:5"></i>
+            <i class="sconce" style="--x:2;--y:7"></i>
+            <i class="sconce" style="--x:9;--y:5;--o:-1s"></i>
+            <i class="sconce" style="--x:21;--y:6;--o:-.4s"></i>
+            <i class="sconce" style="--x:30;--y:8;--o:-1.7s"></i>
+            <i class="edge e-hang" style={ceiling.style}></i>
+            <i class="edge e-floor" style={caveRock.style} data-hs={JSON.stringify(caveRock.hs)} data-mh={caveRock.max}></i>
+            {gems.map(([x, h, g1, g2]) => <i class="gem" style={`--x:${x};--h:${h};--y:${onCaveFloor(x)};--g1:${g1};--g2:${g2}`} />)}
+          </div>
+          <div class="wrap">
+            <header class="head" data-reveal>
+              <p class="eyebrow">{label(4)}</p>
+              <h2 id="research-h">Research and competitions</h2>
+              <p>The paper I presented, and the hackathons I keep going back to.</p>
+            </header>
+          </div>
+          <Rail label="Research and competitions">
+            {
+              profile.research.map((paper) => (
+                <article class="slab wide paper" data-reveal data-perch>
+                  <p class="eyebrow">{paper.status} · {paper.when}</p>
+                  <h3>{paper.title}</h3>
+                  <p class="org">{paper.venue}</p>
+                  <ul class="points">{paper.points.map((point) => <li>{point}</li>)}</ul>
+                </article>
+              ))
+            }
+            {
+              profile.hackathons.map((event, i) => (
+                <article class="slab mini" data-reveal data-perch style={`--i:${Math.min(i + 1, 5)}`}>
+                  <svg class="trophy" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">
+                    <path d="M2 0h6v1h2v3H8v1H7v1H6v2h2v2H2V8h2V6H3V5H2V4H0V1h2zM1 2v1h1V2zm7 0v1h1V2z"></path>
+                  </svg>
+                  <h3>{event.name}</h3>
+                  <p>{event.detail}</p>
+                  <ul class="tags">
+                    {event.badge && <li class="win">{event.badge}</li>}
+                    <li>{event.place}</li>
+                  </ul>
+                </article>
+              ))
+            }
+          </Rail>
+        </section>
+
+        <section class="sec sec-deep" {...layer(5)} aria-labelledby="posts-h">
+          <div class="scene" aria-hidden="true">
+            <i class="backwall bw-deep plx" style="--plx:5"></i>
+            <i class="edge e-deep" style={caveFloor.style}></i>
+            <i class="vine" style="--x:2;--h:4"></i>
+            <i class="vine" style="--x:5.5;--h:2.5"></i>
+            <i class="vine" style="--x:19;--h:3.5"></i>
+            <i class="vine" style="--x:26.5;--h:5"></i>
+            <i class="vine" style="--x:32;--h:3"></i>
+            <i class="ore o-glow" style="--x:0;--y:5"></i>
+            <i class="ore o-glow" style="--x:1;--y:6;--o:-1s"></i>
+            <i class="ore o-glow" style="--x:4;--y:11;--o:-2s"></i>
+            <i class="ore o-glow" style="--x:8;--y:2;--o:-.6s"></i>
+            <i class="ore o-glow" style="--x:16;--y:13;--o:-1.4s"></i>
+            <i class="ore o-glow" style="--x:21;--y:3;--o:-2.2s"></i>
+            <i class="ore o-glow" style="--x:22;--y:4;--o:-.3s"></i>
+            <i class="ore o-glow" style="--x:28;--y:10;--o:-1.8s"></i>
+            <i class="ore o-glow" style="--x:35;--y:6"></i>
+          </div>
+          <div class="wrap">
+            <header class="head" data-reveal>
+              <p class="eyebrow">{label(5)}</p>
+              <h2 id="posts-h">Latest posts</h2>
+              <p>Straight from LinkedIn, newest first.</p>
+            </header>
+          </div>
+          {
+            posts.length ? (
+              <Rail label="Latest posts">
+                {posts.map((post, i) => (
+                  <article class="slab post" data-reveal data-perch style={`--i:${Math.min(i, 5)}`}>
+                    {post.image && <img class="banner" src={post.image} alt="" loading="lazy" decoding="async" />}
+                    <p class="post-text">{post.text}</p>
+                    <footer>
+                      <time datetime={post.posted_at}>{date(post.posted_at)}</time>
+                      <a href={post.url} target="_blank" rel="noopener noreferrer">Read on LinkedIn</a>
+                    </footer>
+                  </article>
+                ))}
+              </Rail>
+            ) : (
+              <div class="wrap">
+                <div class="glass quiet" data-reveal data-perch>
+                  <h3>No posts yet</h3>
+                  <p>New LinkedIn posts show up here on their own.</p>
+                  <a class="btn" href={profile.links.linkedin} target="_blank" rel="noopener noreferrer">Follow on LinkedIn</a>
+                </div>
+              </div>
+            )
+          }
+        </section>
+
+        <section class="sec sec-hell" {...layer(6)} aria-labelledby="contact-h">
+          <div class="scene" aria-hidden="true">
+            <i class="edge e-hell" style={hellEdge.style}></i>
+            <i class="pillar" style="--x:3"></i>
+            <i class="pillar thin" style="--x:20"></i>
+            <i class="pillar" style="--x:30"></i>
+            <i class="lfall" style="--x:1"></i>
+            <i class="lfall" style="--x:24"></i>
+            <i class="ore o-ember" style="--x:7;--y:3"></i>
+            <i class="ore o-ember" style="--x:12;--y:1;--o:-1s"></i>
+            <i class="ore o-ember" style="--x:17;--y:7;--o:-2s"></i>
+            <i class="ore o-ember" style="--x:27;--y:4;--o:-.7s"></i>
+            <i class="ore o-ember" style="--x:34;--y:2;--o:-1.6s"></i>
+            <i class="heat"></i>
+            <i class="lava"></i>
+          </div>
+          <div class="wrap">
+            <div class="glass finale" data-reveal data-perch>
+              <p class="eyebrow">{label(6)}</p>
+              <h2 id="contact-h">Let's build something</h2>
+              <p>
+                I'm open to internships, research collaborations and hackathon teams. Email is the fastest way to reach me.
+              </p>
+              <div class="actions">
+                <a class="btn primary" href={`mailto:${profile.email}`} data-copy={profile.email} title="Copy email address">
+                  <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" set:html={`<path d="${siGmail.path}"/>`} />
+                  <span>{profile.email}</span>
+                </a>
+              </div>
+              <div class="actions">
+                <a class="btn" href={profile.cv} target="_blank" rel="noopener">View CV</a>
+                <a class="btn" href={profile.cv} download="Anton_Gilchrist_CV.pdf">Download CV</a>
+              </div>
+              <div class="actions socials">
+                {
+                  socials.map((s) => (
+                    <a class="btn" href={s.href} target="_blank" rel="noopener noreferrer" style={`--brand:${s.color}`}>
+                      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" set:html={s.icon} />
+                      <span>{s.label}</span>
+                    </a>
+                  ))
+                }
+              </div>
+              <a class="top-link" href="#home" data-go="home">Back to top</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <div id="pet-layer"><Pet /></div>
+
+    <dialog id="project" aria-labelledby="pj-title">
+      <div class="dlg">
+        <div class="dlg-top">
+          <p class="eyebrow" id="pj-meta"></p>
+          <button class="btn small" type="button" data-close>Close</button>
+        </div>
+        <h2 id="pj-title"></h2>
+        <img id="pj-img" alt="" hidden />
+        <div class="dlg-body" id="pj-body"></div>
+        <ul class="tags" id="pj-tags"></ul>
+        <div class="actions" id="pj-links"></div>
+      </div>
+    </dialog>
+
+    <dialog id="settings" aria-labelledby="settings-h">
+      <form class="dlg" method="dialog">
+        <div class="dlg-top">
+          <h2 id="settings-h">Settings</h2>
+          <button class="btn small" type="button" data-close>Close</button>
+        </div>
+        <fieldset class="seg">
+          <legend>Graphics</legend>
+          <label><input type="radio" name="gfx" value="auto" /><span>Auto</span></label>
+          <label><input type="radio" name="gfx" value="high" /><span>Fancy</span></label>
+          <label><input type="radio" name="gfx" value="low" /><span>Fast</span></label>
+        </fieldset>
+        <p class="hint">Fancy draws a 3D world with real light and shadow. Fast uses lighter painted scenery for slower phones.</p>
+        <fieldset class="seg">
+          <legend>Motion</legend>
+          <label><input type="radio" name="motion" value="on" /><span>On</span></label>
+          <label><input type="radio" name="motion" value="off" /><span>Off</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Sky</legend>
+          <label><input type="radio" name="sky" value="auto" /><span>Chennai time</span></label>
+          <label><input type="radio" name="sky" value="dawn" /><span>Dawn</span></label>
+          <label><input type="radio" name="sky" value="day" /><span>Day</span></label>
+          <label><input type="radio" name="sky" value="dusk" /><span>Dusk</span></label>
+          <label><input type="radio" name="sky" value="night" /><span>Night</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Sound</legend>
+          <label><input type="radio" name="sound" value="on" /><span>On</span></label>
+          <label><input type="radio" name="sound" value="off" /><span>Off</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Mascot</legend>
+          <label><input type="radio" name="pet" value="on" /><span>Show</span></label>
+          <label><input type="radio" name="pet" value="off" /><span>Hide</span></label>
+        </fieldset>
+      </form>
+    </dialog>
+
+    <dialog id="palette" aria-label="Command menu">
+      <input
+        id="palette-input"
+        type="text"
+        placeholder="projects, night, settings"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Search commands"
+      />
+      <ul id="palette-list"></ul>
+    </dialog>
+
+    <script type="application/json" id="data" set:html={pageJson} />
+    <script>
+      import '../scripts/app.ts';
+    </script>
+  </body>
+</html>

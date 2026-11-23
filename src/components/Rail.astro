@@ -1,0 +1,27 @@
+---
+// A row of cards that scrolls sideways. Behaviour lives in src/scripts/app.ts.
+interface Props {
+  label: string;
+  /** Show a mine rail under the row, with a cart that tracks the scroll position. */
+  cart?: boolean;
+}
+
+const { label, cart = false } = Astro.props;
+const arrow = '<path d="M4 0h2v8H4V7H2V6H0V2h2V1h2z"/>';
+---
+
+<div class="rail" data-rail>
+  <div class="rail-track" tabindex="0" role="group" aria-label={`${label}. Scroll sideways for more.`}>
+    <slot />
+  </div>
+  {cart && <div class="minerail" aria-hidden="true"><i class="cart"></i></div>}
+  <div class="rail-ui">
+    <button class="btn small" type="button" data-prev aria-label={`Scroll ${label.toLowerCase()} back`}>
+      <svg viewBox="0 0 6 8" aria-hidden="true" set:html={arrow} />
+    </button>
+    <div class="rail-bar" aria-hidden="true"><i></i></div>
+    <button class="btn small" type="button" data-next aria-label={`Scroll ${label.toLowerCase()} forward`}>
+      <svg class="flipx" viewBox="0 0 6 8" aria-hidden="true" set:html={arrow} />
+    </button>
+  </div>
+</div>

@@ -1,0 +1,100 @@
+{
+  "projects": [
+    {
+      "title": "ClaimSense.ai",
+      "tagline": "GenAI middleware that processes health insurance claims.",
+      "description": "Built for TN-IMPACT 2026, a state-level FinTech hackathon. It has five modules: DocTriage, a Policy Rules Engine, Clean Claim Guarantee, a Fraud Graph and Zero Wait Discharge.\n\nThe stack is React, FastAPI, the Gemini API, Tesseract OCR, PostgreSQL and Neo4j.",
+      "tags": ["GenAI", "FastAPI", "React", "Neo4j", "PostgreSQL"],
+      "year": 2026,
+      "link": null,
+      "repo": null,
+      "image": null,
+      "color": "#7F77DD",
+      "hidden": false
+    },
+    {
+      "title": "BSF Larva Growth Optimizer",
+      "tagline": "Reinforcement learning that tunes feed schedules for Black Soldier Fly larvae.",
+      "description": "A PPO agent trained with Stable-Baselines3 in a custom Gymnasium environment learns feed schedules that optimise larvae growth.\n\nA React and Vite dashboard shows the runs with Framer Motion visualisations. It is an active research project under the AI and DS department at LICET.",
+      "tags": ["Reinforcement learning", "Python", "React", "Vite"],
+      "year": 2026,
+      "link": null,
+      "repo": null,
+      "image": null,
+      "color": "#1D9E75",
+      "hidden": false
+    },
+    {
+      "title": "MGD Identifier",
+      "tagline": "A CNN that detects Meibomian Gland Dysfunction from eye images.",
+      "description": "A deep learning diagnostic tool that detects Meibomian Gland Dysfunction from ophthalmic images.\n\nIt was built in direct collaboration with Agarwal's Eye Hospitals on real clinical imaging data, and shown to be ready for use in a hospital research setting.",
+      "tags": ["Deep learning", "Medical imaging", "CNNs"],
+      "year": 2025,
+      "link": null,
+      "repo": null,
+      "image": null,
+      "color": "#D85A30",
+      "hidden": false
+    },
+    {
+      "title": "Image Enhancement and Description Generator",
+      "tagline": "Sharpens poor product photos and writes their descriptions.",
+      "description": "Combines GAN-based super-resolution with a Vision Transformer captioner for low-quality product images.\n\nThe pipeline runs end to end, from a raw image to a structured product description that is ready to publish.",
+      "tags": ["GANs", "Vision Transformers"],
+      "year": 2025,
+      "link": null,
+      "repo": null,
+      "image": null,
+      "color": "#D4537E",
+      "hidden": false
+    },
+    {
+      "title": "Anomaly Detection in Financial Transactions",
+      "tagline": "A model that flags unusual transactions, deployed on AWS.",
+      "description": "A machine learning model trained to surface anomalous patterns in financial transaction data. It is deployed on AWS and serves live predictions.",
+      "tags": ["Machine learning", "AWS"],
+      "year": 2025,
+      "link": null,
+      "repo": null,
+      "image": null,
+      "color": "#378ADD",
+      "hidden": false
+    },
+    {
+      "title": "Hardware Neural Decision Unit",
+      "tagline": "A perceptron built from TTL chips instead of code.",
+      "description": "A digital perceptron circuit built with the IC 7483 adder and IC 7485 comparator. It classifies binary inputs against a threshold in hardware, and was demonstrated for the AI and DS department at LICET.",
+      "tags": ["Digital logic", "TTL ICs"],
+      "year": 2025,
+      "link": null,
+      "repo": null,
+      "image": null,
+      "color": "#888780",
+      "hidden": false
+    },
+    {
+      "title": "ForestVigil",
+      "tagline": "Real-time detection of forest fires, deforestation and poaching.",
+      "description": "A real-time detection system that runs YOLO on live video streams to spot forest fires, illegal deforestation and wildlife poaching.",
+      "tags": ["YOLO", "Computer vision"],
+      "year": 2024,
+      "link": null,
+      "repo": null,
+      "image": null,
+      "color": "#639922",
+      "hidden": false
+    },
+    {
+      "title": "RAG Chatbot and Semantic Web Scraper",
+      "tagline": "A college chatbot that answers from freshly scraped pages.",
+      "description": "A retrieval-augmented chatbot for the college domain, built with LangChain and ChromaDB for semantic retrieval.\n\nIt is paired with a web scraper that indexes new content into the vector store as it changes.",
+      "tags": ["LangChain", "ChromaDB", "RAG"],
+      "year": 2024,
+      "link": null,
+      "repo": null,
+      "image": null,
+      "color": "#EF9F27",
+      "hidden": false
+    }
+  ]
+}

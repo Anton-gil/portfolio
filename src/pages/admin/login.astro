@@ -1,0 +1,57 @@
+---
+import '@fontsource-variable/pixelify-sans';
+import '../../styles/base.css';
+import '../../styles/admin.css';
+import { hasSession } from '../../lib/auth';
+
+if (hasSession(Astro.cookies)) return Astro.redirect('/admin');
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Sign in · Editor</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="login">
+      <form class="box form" id="login">
+        <h1>Editor</h1>
+        <label>
+          Password
+          <input name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <p class="error" id="error" role="alert"></p>
+        <button class="btn primary" type="submit">Sign in</button>
+      </form>
+    </main>
+    <script>
+      const form = document.querySelector<HTMLFormElement>('#login')!;
+      const error = document.querySelector<HTMLElement>('#error')!;
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        error.textContent = '';
+        try {
+          const res = await fetch('/api/admin/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: new FormData(form).get('password') }),
+          });
+          if (res.ok) {
+            location.href = '/admin';
+            return;
+          }
+          const body = await res.json().catch(() => ({}));
+          error.textContent = body.error || "Couldn't sign in. Try again.";
+        } catch {
+          error.textContent = "Couldn't reach the server. Try again.";
+        }
+      });
+    </script>
+  </body>
+</html>

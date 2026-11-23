@@ -1,0 +1,108 @@
+import type { PostInput, ProjectInput, Scope } from './types';
+import { SCOPES } from './types';
+
+export class Invalid extends Error {}
+
+type Body = Record<string, unknown>;
+
+function text(value: unknown, field: string, max: number, required = false): string {
+  if (value == null || value === '') {
+    if (required) throw new Invalid(`${field} is required`);
+    return '';
+  }
+  if (typeof value !== 'string') throw new Invalid(`${field} must be text`);
+  const out = value.trim();
+  if (!out && required) throw new Invalid(`${field} is required`);
+  if (out.length > max) throw new Invalid(`${field} must be ${max} characters or fewer`);
+  return out;
+}
+
+function link(value: unknown, field: string, allowUpload = false): string | null {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'string' || value.length > 500) throw new Invalid(`${field} must be a web address`);
+  if (allowUpload && /^\/uploads\/[\w.-]+$/.test(value)) return value;
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+  } catch {
+    // falls through to the error below
+  }
+  throw new Invalid(`${field} must start with https://`);
+}
+
+function tags(value: unknown): string[] {
+  if (value == null || value === '') return [];
+  const raw = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : null;
+  if (!raw) throw new Invalid('tags must be a list');
+  const out = raw.map((tag) => text(tag, 'tag', 30)).filter(Boolean);
+  if (out.length > 8) throw new Invalid('Use 8 tags or fewer');
+  return [...new Set(out)];
+}
+
+function year(value: unknown): number | null {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 2000 || n > 2100) throw new Invalid('year must be a four-digit year');
+  return n;
+}
+
+function color(value: unknown): string {
+  if (value == null || value === '') return '#7F77DD';
+  if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) throw new Invalid('color must look like #7F77DD');
+  return value.toUpperCase();
+}
+
+/** With `partial`, only the fields present in the body are validated and returned. */
+export function parseProject(body: Body, partial: boolean): Partial<ProjectInput> {
+  const has = (key: string) => !partial || key in body;
+  const out: Partial<ProjectInput> = {};
+  if (has('title')) out.title = text(body.title, 'title', 80, true);
+  if (has('tagline')) out.tagline = text(body.tagline, 'tagline', 140);
+  if (has('description')) out.description = text(body.description, 'description', 2000);
+  if (has('tags')) out.tags = tags(body.tags);
+  if (has('year')) out.year = year(body.year);
+  if (has('link')) out.link = link(body.link, 'link');
+  if (has('repo')) out.repo = link(body.repo, 'repo');
+  if (has('image')) out.image = link(body.image, 'image', true);
+  if (has('color')) out.color = color(body.color);
+  if (has('hidden')) out.hidden = body.hidden === true;
+  return out;
+}
+
+export function parsePost(body: Body): PostInput {
+  let postedAt = new Date();
+  if (body.posted_at != null && body.posted_at !== '') {
+    postedAt = new Date(String(body.posted_at));
+    if (Number.isNaN(postedAt.getTime())) throw new Invalid('posted_at must be a date');
+  }
+  const url = link(body.url, 'url');
+  if (!url) throw new Invalid('url is required');
+  return {
+    url,
+    text: text(body.text, 'text', 3000, true),
+    image: link(body.image, 'image', true),
+    posted_at: postedAt.toISOString(),
+  };
+}
+
+export function parseToken(body: Body): { name: string; scopes: Scope[] } {
+  const name = text(body.name, 'name', 60, true);
+  const scopes = Array.isArray(body.scopes)
+    ? SCOPES.filter((scope) => (body.scopes as unknown[]).includes(scope))
+    : [];
+  if (!scopes.length) throw new Invalid('Pick at least one permission');
+  return { name, scopes };
+}
+
+export function uniqueSlug(title: string, taken: string[]): string {
+  const base =
+    title
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'project';
+  let slug = base;
+  for (let n = 2; taken.includes(slug); n++) slug = `${base}-${n}`;
+  return slug;
+}
