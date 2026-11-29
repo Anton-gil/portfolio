@@ -37,9 +37,17 @@ create table if not exists tokens (
   last_used_at timestamptz
 );
 
+-- Small site-wide settings, stored as JSON. The editor's skill list lives under the key 'skills'.
+create table if not exists settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
 alter table projects enable row level security;
 alter table posts enable row level security;
 alter table tokens enable row level security;
+alter table settings enable row level security;
 
 -- Public bucket for project images.
 insert into storage.buckets (id, name, public)

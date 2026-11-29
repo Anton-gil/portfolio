@@ -31,7 +31,9 @@ npm run fix:compiler
 
 | What | Where |
 | --- | --- |
-| About text, skills, positions, research, hackathons, contact links | `src/data/profile.ts` |
+| About text, positions, research, hackathons, contact links | `src/data/profile.ts` |
+| Skills (the inventory) | The editor at `/admin`, Skills tab. `src/data/profile.ts` holds the starting list |
+| Which skills get a real logo | `src/lib/skill-icons.ts` |
 | Projects and posts | The editor at `/admin`, or the API |
 | The layers, their order, depth labels and scenery | `src/pages/index.astro` |
 | Colours, sky phases, scenery styles | `src/styles/base.css`, `src/styles/site.css` |
@@ -39,6 +41,8 @@ npm run fix:compiler
 | Painted block textures for Fast graphics | `src/scripts/textures.ts` |
 | Snow, pollen, spores and embers | `src/scripts/particles.ts` |
 | Depth meter, sideways rows, settings, command menu | `src/scripts/app.ts` |
+| Milestone pop-ups | `src/scripts/achievements.ts` |
+| Each project's own page | `src/pages/projects/[slug].astro`, `src/styles/project.css` |
 | The mascot's drawing | `src/components/Pet.astro` |
 | The mascot's behaviour | `src/scripts/pet.ts` |
 
@@ -78,39 +82,52 @@ curl -X POST https://your-site.example/api/posts \
 
 Project fields: `title` (required), `tagline`, `description`, `tags` (list), `year`, `link`, `repo`, `image`, `color` (`#RRGGBB`), `hidden`.
 
-## Put it online
+## Put it online (Cloudflare)
 
-Vercel's servers can't write files, so the live site stores its data in Supabase. Both have free plans.
+The site runs on Cloudflare Workers, which have no disk, so the live site keeps its projects, posts and tokens in Supabase. Both have free plans.
 
 1. Create a Supabase project. In its SQL editor, run `supabase/schema.sql`.
-2. Push this folder to a GitHub repository and import it in Vercel.
-3. In Vercel, add these environment variables:
+2. Push this folder to a GitHub repository.
+3. In the Cloudflare dashboard, open **Workers & Pages**, choose **Create**, then **Import a repository**, and pick the repository. Use these build settings:
+   - Build command: `npm run build`
+   - Deploy command: `npx wrangler deploy`
+   - Root directory: leave empty (or this folder, if the repository holds more than the site)
+
+   This is a Worker with static assets, which is what Cloudflare now recommends over a Pages project. The Astro adapter writes the Worker's settings to `dist/server/wrangler.json` during the build, and `wrangler deploy` picks them up on its own. The settings that stay the same between builds are in `wrangler.jsonc`.
+4. Under the Worker's **Settings**, then **Variables and Secrets**, add these as secrets:
    - `SESSION_SECRET`: a long random string (32 characters or more)
    - `ADMIN_PASSWORD`: the editor password
    - `SUPABASE_URL`: from Supabase, under Project Settings, API
    - `SUPABASE_SERVICE_ROLE_KEY`: the `service_role` key from the same page. Keep it secret. It is only used on the server.
-4. Deploy, sign in at `/admin`, and create a token with the projects permission.
-5. Copy the starter projects to the live site:
+   - `SITE_URL`: the live address, for example `https://anton-portfolio.your-name.workers.dev` or your own domain
+
+   `SITE_URL` is also read while building, for canonical links. Add it under **Build**, then **Variables and secrets**, as well.
+5. Deploy again so the secrets take effect, sign in at `/admin`, and create a token with the projects permission.
+6. Copy the starter projects to the live site:
 
 ```bash
-PORTFOLIO_TOKEN=your_token node scripts/seed.mjs https://your-site.vercel.app
+PORTFOLIO_TOKEN=your_token node scripts/seed.mjs https://your-live-address
 ```
 
-The public page is cached for a minute, so an edit can take that long to show up.
+7. For visitor numbers, open the Worker's **Metrics**, or turn on **Web Analytics** for the site in the Cloudflare dashboard. It counts visits without cookies, so no consent banner is needed.
+
+To deploy from your own computer instead: `npx wrangler login`, then `npm run deploy`.
+
+`npm run dev` keeps running on Node with the local JSON store, so it doesn't need Cloudflare's runtime. The public page is cached for a minute, so an edit can take that long to show up.
 
 ## Search engines and AI search
 
 The page is rendered on the server, so Google and AI crawlers read all of its text. On top of that the site serves:
 
 - `/robots.txt`: lets Google and the AI crawlers (ChatGPT, Claude, Perplexity, Gemini and others) in, keeps them out of `/admin` and `/api`, and points to the sitemap.
-- `/sitemap.xml`: the page and the CV, dated by the latest project change.
+- `/sitemap.xml`: the home page, each project's page and the CV, dated by the latest change.
 - `/llms.txt`: a plain-text summary for AI assistants, built live from the profile and projects.
-- Structured data (schema.org `Person` and `ProfilePage`) with his roles, skills, college and links, plus title, description, canonical and share-image tags.
+- Structured data (schema.org `Person` and `ProfilePage`, plus a `CreativeWork` on each project's page) with his roles, skills, college and links, plus title, description, canonical and share-image tags.
 - `/og.png`: the image shown when the link is shared. Regenerate it with `node scripts/og-image.mjs`.
 
 After deploying:
 
-1. Set `SITE_URL` in Vercel to the live address (for example `https://antongilchrist.dev`), so every link points to the real domain.
+1. Set `SITE_URL` in Cloudflare to the live address (for example `https://antongilchrist.dev`), so every link points to the real domain.
 2. Add the site to [Google Search Console](https://search.google.com/search-console), verify it (put the code in `GOOGLE_SITE_VERIFICATION`), and submit `/sitemap.xml`.
 3. Link the portfolio from his LinkedIn and GitHub profiles. Links from those pages are what make search engines find and trust it fastest.
 
@@ -125,4 +142,8 @@ Indexing usually takes a few days to a few weeks, and no setup can guarantee a r
 
 - The Supabase path has not been run against a real Supabase project yet. The local file store is the one that has been tested.
 - The phone number from the CV is left off the site on purpose. Add it in `src/data/profile.ts` and `src/pages/index.astro` if it should be public.
-- The sky follows the time in Chennai. The command menu (press `/`) can pin it to day, dusk or night for that browser.
+- The sky is dusk by default. Settings (or the command menu, press `/`) can switch it to follow the time in Chennai, or pin it to day or night, for that browser.
+- Each project has its own page at `/projects/<slug>`, linked from its card and its details window. The slug comes from the title when the project is created.
+- The first time a visitor reaches each depth, a small milestone pop-up appears. Which ones they've seen is kept in their browser, under the `milestones` key.
+- Skills: in the editor's Skills tab, add a skill by typing it (commas add several), remove one with its ×, and rename, recolour, reorder, add or remove groups. Press Save. About 150 well-known tools get their real logo (suggestions appear as you type); anything else gets a simple icon in its group's colour. To give another tool its logo, add it in `src/lib/skill-icons.ts`.
+- Project screenshots: add an image to a project in the editor and it shows on the card, in the details window and on its page.

@@ -162,8 +162,19 @@ body::after {
 }
 /* The 3D shader world. While it runs it replaces the painted scenery and its lighting layers. */
 #world { position: fixed; inset: 0; z-index: 0; display: none; width: 100%; height: 100%; }
-.world-on #world { display: block; }
-.world-on .scene, .world-on #dark, .world-on #grade, .world-on body::before, .world-on body::after { display: none; }
+.world-live #world { display: block; }
+/* Fancy: the world painted once into a tall image, slid as you scroll. Moving it is all the browser has to do. */
+#world-strip { position: fixed; top: 0; left: 0; right: 0; z-index: 0; display: none; will-change: transform; }
+#world-strip canvas { display: block; width: 100%; height: auto; }
+.world-baked #world-strip { display: block; animation: fadein 0.6s ease-out; }
+@keyframes fadein { from { opacity: 0; } }
+.world-on .scene, .world-on #dark, .world-on #grade, .world-on body::before, .world-live body::after { display: none; }
+/* The painted image is still, so a slow pulse of heat keeps the lava feeling alive. */
+.world-baked .sec-hell::after {
+  content: ''; position: absolute; inset: auto 0 0; height: 70%; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 100%, rgba(255, 110, 30, 0.32), transparent 70%);
+  animation: breathe 3.2s ease-in-out infinite alternate;
+}
 .world-on .over, .world-on .sec { background: none; }
 /* Blurring what's behind a card would mean re-blurring the world every frame. */
 .world-on .glass, .world-on .slab { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12, 14, 24, 0.82); }
@@ -249,6 +260,29 @@ body::before {
 .cue i { width: 12px; height: 12px; background: currentColor; clip-path: polygon(0 0, 100% 0, 100% 34%, 50% 100%, 0 34%); animation: nudge 1.2s ease-in-out infinite alternate; }
 @keyframes nudge { to { transform: translate3d(0, 7px, 0); } }
 @media (min-width: 900px) { .hero { max-width: 620px; margin-left: var(--gut); } }
+
+/* Anton himself, standing in the world: warm rim light from the dusk sun, a slow breath, a floating name tag. */
+.hero-figure { position: relative; z-index: 2; width: min(80vw, 380px); margin: 30px auto 0; pointer-events: none; }
+.figure-bob { position: relative; transform-origin: 50% 100%; animation: breath 5s ease-in-out infinite; pointer-events: auto; }
+@keyframes breath { 50% { transform: translate3d(0, -4px, 0) scale(1.008); } }
+.hero-figure img {
+  display: block; width: 100%; height: auto;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent 98%); mask-image: linear-gradient(#000 70%, transparent 98%);
+  filter: drop-shadow(-2px 0 0 rgba(255, 178, 112, 0.55)) drop-shadow(-14px -4px 28px rgba(255, 130, 70, 0.3)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.45));
+}
+.nametag {
+  position: absolute; left: 48%; top: 0; margin: 0; padding: 2px 10px 3px; white-space: nowrap;
+  background: rgba(0, 0, 0, 0.45); color: #fff; font: 600 15px var(--font-d); letter-spacing: 0.04em;
+  transform: translate(-50%, -130%); animation: tagbob 3s ease-in-out infinite;
+}
+@keyframes tagbob { 50% { transform: translate(-50%, calc(-130% - 5px)); } }
+.shoulder { position: absolute; top: 40%; left: 5%; width: 26%; height: 2px; }
+@media (min-width: 900px) {
+  /* Anchored from the top so he's fully in the first screen, whatever the section's height. */
+  .hero-figure { position: absolute; right: max(3vw, calc((100vw - var(--max)) / 2)); top: clamp(120px, 17vh, 190px); width: auto; height: min(74vh, 680px); margin: 0; }
+  .hero-figure .figure-bob, .hero-figure img { width: auto; height: 100%; }
+}
+@media (max-width: 899px) { .sec-summit { padding-bottom: calc(var(--b) * 3); } }
 
 /* ---------------------------------------------------------------- materials */
 .m-grass { background: var(--tx-grass, none) 0 0 / var(--b) var(--b) #5fa83a; }
@@ -510,6 +544,12 @@ body::before {
 .slab .eyebrow { color: var(--acc); }
 .slab .org { color: var(--ink); font-weight: 600; }
 .slab .btn { margin-top: auto; align-self: flex-start; }
+.more-link { color: var(--acc); font: 600 14px var(--font-d); letter-spacing: 0.04em; text-decoration: none; }
+.more-link::after { content: ' \2192'; }
+.more-link:hover, .slab:hover .more-link { text-decoration: underline; text-underline-offset: 3px; }
+.card-link { margin-top: auto; align-self: flex-start; }
+.card-link::before { content: ''; position: absolute; inset: 0; z-index: 1; }
+.slab:has(.card-link) { cursor: pointer; }
 .slab > .tags:last-child { margin-top: auto; }
 .points { display: grid; gap: 6px; margin: 0; padding-left: 18px; font-size: 15px; color: var(--muted); }
 .banner { display: block; width: 100%; aspect-ratio: 16 / 6; background: #090b12; border-radius: 4px; object-fit: cover; image-rendering: pixelated; }
@@ -684,4 +724,37 @@ html:not(.ready) #pet, [data-pet='off'] #pet { display: none; }
   .pet-light { width: 220px; height: 220px; margin: -110px 0 0 -110px; }
   .sec { gap: 20px; }
   .wrap { width: min(100% - 2 * var(--pad) - 12px, var(--max)); margin-left: var(--pad); }
+}
+
+/* ---------------------------------------------------------------- milestones */
+.toasts {
+  position: fixed; top: 64px; right: 12px; z-index: 40; width: min(330px, calc(100vw - 24px));
+  display: grid; gap: 8px; pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px;
+  background: rgba(12, 14, 24, 0.94); color: #eef0f7;
+  border: 1px solid rgba(255, 255, 255, 0.12); border-left: 4px solid var(--acc, #ffc93c); border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 40px -12px rgba(0, 0, 0, 0.75), 0 0 28px -10px var(--acc, #ffc93c);
+  opacity: 0; translate: 110% 0;
+  transition: translate 0.42s cubic-bezier(0.2, 1.3, 0.4, 1), opacity 0.25s;
+}
+.toast.in { opacity: 1; translate: 0 0; }
+.toast.out { opacity: 0; translate: 0 -12px; transition-duration: 0.35s; }
+/* A little glowing block in the layer's colour, lit from the top left. */
+.toast-ico {
+  position: relative; flex: none; width: 34px; height: 34px; background: var(--acc, #ffc93c);
+  box-shadow: inset 4px 4px 0 rgba(255, 255, 255, 0.35), inset -4px -4px 0 rgba(0, 0, 0, 0.3), 0 0 0 2px #0a0b12;
+}
+.toast-ico::after {
+  content: ''; position: absolute; inset: -8px; border: 2px solid var(--acc, #ffc93c); opacity: 0;
+}
+.toast.in .toast-ico::after { animation: toast-ring 0.7s 0.15s ease-out; }
+@keyframes toast-ring { from { opacity: 0.9; scale: 0.6; } to { opacity: 0; scale: 1.25; } }
+.toast-k { color: var(--acc, #ffc93c); font: 600 11px var(--font-d); letter-spacing: 0.09em; text-transform: uppercase; }
+.toast-t { font: 600 18px/1.15 var(--font-d); }
+.toast-s { color: #aab1c8; font-size: 13.5px; line-height: 1.35; }
+@media (max-width: 640px) {
+  .toasts { top: 60px; right: 50%; translate: 50% 0; }
+  .toast { translate: 0 -140%; }
 }

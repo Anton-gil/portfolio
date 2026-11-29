@@ -1,7 +1,7 @@
 // Supabase store. Talks to PostgREST and Storage directly with the service role key,
 // so the key must only ever be set on the server.
 import { randomUUID } from 'node:crypto';
-import type { Post, Project, Store, Token } from '../types';
+import type { Post, Project, SkillGroup, Store, Token } from '../types';
 import { uniqueSlug } from '../validate';
 
 export function supabaseStore(url: string, key: string, bucket: string): Store {
@@ -96,6 +96,15 @@ export function supabaseStore(url: string, key: string, bucket: string): Store {
       });
       if (!res.ok) throw new Error(`Supabase upload failed (${res.status}): ${await res.text()}`);
       return `${base}/storage/v1/object/public/${q(bucket)}/${q(name)}`;
+    },
+
+    async getSkills() {
+      const found = await rest<{ value: SkillGroup[] }[]>('settings?select=value&key=eq.skills');
+      return found[0]?.value ?? null;
+    },
+
+    async saveSkills(groups) {
+      await rest('settings', 'POST', { key: 'skills', value: groups, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates');
     },
   };
 }

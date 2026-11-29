@@ -1,14 +1,15 @@
-// JSON-file store for local development. Vercel's filesystem is read-only, so production uses Supabase.
+// JSON-file store for local development. Cloudflare has no disk, so production uses Supabase.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { Post, Project, ProjectInput, Store, Token } from '../types';
+import type { Post, Project, ProjectInput, SkillGroup, Store, Token } from '../types';
 import { uniqueSlug } from '../validate';
 
 interface Db {
   projects: Project[];
   posts: Post[];
   tokens: Token[];
+  skills?: SkillGroup[];
 }
 
 const DIR = path.resolve(process.cwd(), 'data');
@@ -164,5 +165,12 @@ export function localStore(): Store {
       await fs.writeFile(path.join(UPLOAD_DIR, name), bytes);
       return `/uploads/${name}`;
     },
+
+    getSkills: () => view((db) => db.skills ?? null),
+
+    saveSkills: (groups) =>
+      mutate((db) => {
+        db.skills = groups;
+      }),
   };
 }

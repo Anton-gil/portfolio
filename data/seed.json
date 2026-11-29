@@ -18,8 +18,8 @@
       "description": "A PPO agent trained with Stable-Baselines3 in a custom Gymnasium environment learns feed schedules that optimise larvae growth.\n\nA React and Vite dashboard shows the runs with Framer Motion visualisations. It is an active research project under the AI and DS department at LICET.",
       "tags": ["Reinforcement learning", "Python", "React", "Vite"],
       "year": 2026,
-      "link": null,
-      "repo": null,
+      "link": "https://bsf-proteins.vercel.app",
+      "repo": "https://github.com/Anton-gil/BSF-proteins",
       "image": null,
       "color": "#1D9E75",
       "hidden": false
@@ -31,7 +31,7 @@
       "tags": ["Deep learning", "Medical imaging", "CNNs"],
       "year": 2025,
       "link": null,
-      "repo": null,
+      "repo": "https://github.com/Anton-gil/meibomian--frontend",
       "image": null,
       "color": "#D85A30",
       "hidden": false
@@ -55,7 +55,7 @@
       "tags": ["Machine learning", "AWS"],
       "year": 2025,
       "link": null,
-      "repo": null,
+      "repo": "https://github.com/Anton-gil/anomaly-detection",
       "image": null,
       "color": "#378ADD",
       "hidden": false

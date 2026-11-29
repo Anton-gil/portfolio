@@ -1,0 +1,9 @@
+// Cloudflare settings. The Astro adapter fills in the entry point and static assets when building.
+// Set the secrets (SESSION_SECRET, ADMIN_PASSWORD, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
+// SITE_URL) in the Cloudflare dashboard, never in this file.
+{
+  "name": "anton-portfolio",
+  "compatibility_date": "2026-11-01",
+  // Lets the server code use Node's crypto and read settings from process.env.
+  "compatibility_flags": ["nodejs_compat"]
+}

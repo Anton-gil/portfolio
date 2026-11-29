@@ -6,12 +6,10 @@ import '../styles/site.css';
 import Pet from '../components/Pet.astro';
 import Rail from '../components/Rail.astro';
 import { profile } from '../data/profile';
-import {
-  siC, siCplusplus, siFastapi, siFigma, siFlask, siGit, siGithub, siGmail, siGooglecolab, siInstagram, siJavascript,
-  siJupyter, siKeras, siLangchain, siNumpy, siOpencv, siOpenjdk, siPandas, siPython, siPytorch, siScikitlearn,
-  siTensorflow, siYoutube,
-} from 'simple-icons';
-import type { SimpleIcon } from 'simple-icons';
+import { siGithub, siGmail, siInstagram, siYoutube } from 'simple-icons';
+import { banner, rng } from '../lib/banner';
+import { skillIcon } from '../lib/skill-icons';
+import { loadSkills } from '../lib/skills';
 import { store } from '../lib/store';
 import type { Post, Project } from '../lib/types';
 
@@ -24,6 +22,9 @@ try {
 } catch (err) {
   console.error('Could not load projects and posts', err);
 }
+
+// Saved in the editor, or the starting list in profile.ts. Empty groups are left off the page.
+const skillGroups = (await loadSkills()).filter((g) => g.items.length);
 
 // The page is the same for everyone, so the CDN can serve it and refresh it in the background.
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
@@ -50,7 +51,6 @@ const layer = (i: number) => ({
 const label = (i: number) => String(i).padStart(2, '0');
 
 // ---- Scenery. Terrain outlines are generated here and used as CSS masks, so every edge is made of whole blocks.
-const rng = (seed: number) => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 const svgUrl = (w: number, h: number, d: string) =>
   `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
 
@@ -106,51 +106,10 @@ const gems = [
 const onCaveFloor = (x: number) => caveRock.hs[Math.floor(x) % 24];
 
 // ---- Inventory. Every skill becomes an item slot with a pixel icon and a short label.
-const groupColors: Record<string, string> = {
-  Languages: '#ffc93c',
-  'ML and DL': '#ff6a3d',
-  AI: '#b98bff',
-  Data: '#3ff0c4',
-  'Web and cloud': '#6fd8ff',
-  Tools: '#8fe36a',
-};
-// Official logos, from Simple Icons. They're drawn into the page at build time, so visitors download no extra script.
-const logos: Record<string, SimpleIcon> = {
-  Python: siPython, JavaScript: siJavascript, Java: siOpenjdk, C: siC, 'C++': siCplusplus,
-  PyTorch: siPytorch, TensorFlow: siTensorflow, Keras: siKeras, 'Scikit-learn': siScikitlearn, OpenCV: siOpencv,
-  Pandas: siPandas, NumPy: siNumpy, Jupyter: siJupyter, FastAPI: siFastapi, Flask: siFlask,
-  Git: siGit, LangChain: siLangchain, Figma: siFigma, Colab: siGooglecolab,
-};
-// Ideas with no logo, and brands Simple Icons doesn't carry, get a plain line icon in their group's colour.
-const database = '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>';
-const lineIcons: Record<string, string> = {
-  SQL: database,
-  ChromaDB: database,
-  AWS: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18z"/>',
-  Matplotlib: '<path d="M4 4v16h16"/><path d="M7 15l4-5 3 3 5-7"/>',
-  'Computer vision': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-  NLP: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
-  RAG: '<path d="M14 3H6v18h6"/><path d="M14 3l4 4v5"/><circle cx="16.5" cy="16.5" r="3"/><path d="M19 19l2.5 2.5"/>',
-  LLMs: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
-  'Reinforcement learning': '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
-  ASR: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
-  'REST APIs': '<path d="M8 4C6 4 5 5 5 7v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3"/>',
-};
-
-/** Brand colours that would vanish on the dark slots (black, navy) are shown light instead. */
-function onDark(hex: string): string {
-  const n = parseInt(hex, 16);
-  const lum = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
-  return lum < 0.28 ? '#e9ecf5' : `#${hex}`;
-}
-
-const skills = profile.skills.flatMap((g) =>
+const skills = skillGroups.flatMap((g) =>
   g.items.map((name) => {
-    const group = groupColors[g.group] ?? '#eef0f7';
-    const logo = logos[name];
-    return logo
-      ? { name, group: g.group, groupColor: group, color: onDark(logo.hex), logo: `<path d="${logo.path}"/>`, filled: true }
-      : { name, group: g.group, groupColor: group, color: group, logo: lineIcons[name] ?? database, filled: false };
+    const icon = skillIcon(name, g.color);
+    return { name, group: g.group, groupColor: g.color, color: icon.color, logo: icon.svg, filled: icon.filled };
   }),
 );
 
@@ -163,22 +122,6 @@ const flowers = [
   [4, '#ff6b8a'], [5, '#ffd24a'], [10, '#ffffff'], [12, '#ff6b8a'], [18, '#c78bff'], [24, '#ffd24a'], [30, '#ff6b8a'], [33, '#ffffff'],
 ] as const;
 const fallCol = 11;
-
-/** A small symmetric block pattern in the project's colour, used when it has no image. */
-function banner(id: string, color: string) {
-  let seed = 7;
-  for (const ch of id) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
-  const r = rng(seed);
-  let rects = '';
-  for (let y = 0; y < 6; y++) {
-    for (let x = 0; x < 8; x++) {
-      if (r() > 0.46) continue;
-      const o = (0.35 + r() * 0.65).toFixed(2);
-      rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${color}" opacity="${o}"/><rect x="${15 - x}" y="${y}" width="1" height="1" fill="${color}" opacity="${o}"/>`;
-    }
-  }
-  return rects;
-}
 
 // Social buttons at the bottom of the page. Any without a link in profile.ts are left out.
 const linkedinMark =
@@ -198,8 +141,9 @@ let letterIndex = 0;
 const nameWords = profile.name.split(' ').map((word) => [...word].map((ch) => ({ ch, i: letterIndex++ })));
 
 const pageData = {
-  projects: projects.map(({ id, title, tagline, description, tags, year, link, repo, image }) => ({
+  projects: projects.map(({ id, slug, title, tagline, description, tags, year, link, repo, image }) => ({
     id,
+    slug,
     title,
     tagline,
     description,
@@ -221,7 +165,7 @@ const pageJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
 const origin = (Astro.site ?? Astro.url).origin;
 const title = `${profile.name} · AI and Data Science Engineer, ${profile.location.split(',')[0]}`;
 const description = `${profile.name} is an AI and data science engineer and researcher in ${profile.location}, building machine learning, computer vision, NLP, RAG and LLM systems. Projects, research, experience and contact.`;
-const allSkills = profile.skills.flatMap((g) => g.items);
+const allSkills = skillGroups.flatMap((g) => g.items);
 const sameAs = [profile.links.github, profile.links.linkedin, profile.links.youtube, profile.links.instagram].filter(Boolean);
 const structured = {
   '@context': 'https://schema.org',
@@ -253,7 +197,8 @@ const structured = {
         description: p.tagline,
         keywords: p.tags.join(', '),
         dateCreated: p.year ? String(p.year) : undefined,
-        url: p.link ?? p.repo ?? `${origin}/#projects`,
+        url: `${origin}/projects/${p.slug}`,
+        sameAs: [p.link, p.repo].filter(Boolean),
         creator: { '@id': `${origin}/#person` },
       })),
     },
@@ -314,7 +259,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
           (navigator.connection && navigator.connection.saveData) ||
           matchMedia('(prefers-reduced-motion: reduce)').matches;
         var gfx = get('gfx', 'auto');
-        root.dataset.gfx = gfx === 'auto' ? (weak ? 'low' : 'high') : gfx;
+        root.dataset.gfx = gfx === 'auto' ? (weak ? 'low' : 'high') : gfx === 'ultra' ? 'high' : gfx;
         root.dataset.motion = get('motion', 'on');
         root.dataset.pet = get('pet', 'on');
       })();
@@ -357,6 +302,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
     </nav>
 
     <canvas id="world" aria-hidden="true"></canvas>
+    <div id="world-strip" aria-hidden="true"></div>
     <div id="dark" aria-hidden="true"></div>
     <div id="grade" aria-hidden="true"></div>
     <canvas id="fx" aria-hidden="true"></canvas>
@@ -410,6 +356,21 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
             </div>
             <p class="cue" aria-hidden="true"><i></i>Scroll</p>
           </div>
+          <figure class="hero-figure">
+            <div class="figure-bob">
+              <p class="nametag" aria-hidden="true">{profile.name}</p>
+              <img
+                src="/anton.webp"
+                width="890"
+                height="1100"
+                alt={`${profile.name} in a black suit and round glasses, smiling`}
+                fetchpriority="high"
+                decoding="async"
+              />
+              <!-- An invisible ledge on his shoulder: rest the mouse on him and the mascot hops up. -->
+              <span class="shoulder" data-perch aria-hidden="true"></span>
+            </div>
+          </figure>
         </section>
 
         <section class="sec sec-plateau" {...layer(1)} aria-labelledby="about-h">
@@ -454,8 +415,8 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
                 </ul>
                 <div class="legend" role="group" aria-label="Show one group">
                   {
-                    profile.skills.map((g) => (
-                      <button type="button" data-filter={g.group} aria-pressed="false" style={`--c:${groupColors[g.group]}`}>
+                    skillGroups.map((g) => (
+                      <button type="button" data-filter={g.group} aria-pressed="false" style={`--c:${g.color}`}>
                         {g.group}
                       </button>
                     ))
@@ -500,9 +461,9 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
                       {p.year && <li>{p.year}</li>}
                       {p.tags.slice(0, 3).map((tag) => <li>{tag}</li>)}
                     </ul>
-                    <button class="btn small" type="button" data-project={p.id}>
+                    <a class="more-link card-link" href={`/projects/${p.slug}`}>
                       Details<span class="sr-only"> about {p.title}</span>
-                    </button>
+                    </a>
                   </article>
                 ))}
               </Rail>
@@ -702,20 +663,6 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
 
     <div id="pet-layer"><Pet /></div>
 
-    <dialog id="project" aria-labelledby="pj-title">
-      <div class="dlg">
-        <div class="dlg-top">
-          <p class="eyebrow" id="pj-meta"></p>
-          <button class="btn small" type="button" data-close>Close</button>
-        </div>
-        <h2 id="pj-title"></h2>
-        <img id="pj-img" alt="" hidden />
-        <div class="dlg-body" id="pj-body"></div>
-        <ul class="tags" id="pj-tags"></ul>
-        <div class="actions" id="pj-links"></div>
-      </div>
-    </dialog>
-
     <dialog id="settings" aria-labelledby="settings-h">
       <form class="dlg" method="dialog">
         <div class="dlg-top">
@@ -726,9 +673,10 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
           <legend>Graphics</legend>
           <label><input type="radio" name="gfx" value="auto" /><span>Auto</span></label>
           <label><input type="radio" name="gfx" value="high" /><span>Fancy</span></label>
+          <label><input type="radio" name="gfx" value="ultra" /><span>Ultra</span></label>
           <label><input type="radio" name="gfx" value="low" /><span>Fast</span></label>
         </fieldset>
-        <p class="hint">Fancy draws a 3D world with real light and shadow. Fast uses lighter painted scenery for slower phones.</p>
+        <p class="hint">Fancy paints a 3D world once and scrolls it smoothly. Ultra draws it live with moving light, for strong computers. Fast uses lighter painted scenery.</p>
         <fieldset class="seg">
           <legend>Motion</legend>
           <label><input type="radio" name="motion" value="on" /><span>On</span></label>

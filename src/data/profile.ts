@@ -21,13 +21,14 @@ export const profile = {
     "I presented research at an international conference on AI, built deep learning tools with Agarwal's Eye Hospitals, and I keep turning up at state and national hackathons. I'm comfortable across the ML stack, from data engineering to deployment.",
   ],
   facts: ['B.Tech AI and DS, 2024 to 2028', 'LICET, Chennai', 'AI intern at Apploom'],
+  // The starting skills. Once skills are saved in the editor (/admin, Skills tab), the saved list is used instead.
   skills: [
-    { group: 'Languages', items: ['Python', 'JavaScript', 'Java', 'C', 'C++', 'SQL'] },
-    { group: 'ML and DL', items: ['PyTorch', 'TensorFlow', 'Keras', 'Scikit-learn', 'OpenCV'] },
-    { group: 'AI', items: ['Computer vision', 'NLP', 'RAG', 'LLMs', 'Reinforcement learning', 'ASR'] },
-    { group: 'Data', items: ['Pandas', 'NumPy', 'Matplotlib', 'Jupyter'] },
-    { group: 'Web and cloud', items: ['FastAPI', 'Flask', 'REST APIs', 'AWS'] },
-    { group: 'Tools', items: ['Git', 'LangChain', 'ChromaDB', 'Figma', 'Colab'] },
+    { group: 'Languages', color: '#ffc93c', items: ['Python', 'JavaScript', 'Java', 'C', 'C++', 'SQL'] },
+    { group: 'ML and DL', color: '#ff6a3d', items: ['PyTorch', 'TensorFlow', 'Keras', 'Scikit-learn', 'OpenCV'] },
+    { group: 'AI', color: '#b98bff', items: ['Computer vision', 'NLP', 'RAG', 'LLMs', 'Reinforcement learning', 'ASR'] },
+    { group: 'Data', color: '#3ff0c4', items: ['Pandas', 'NumPy', 'Matplotlib', 'Jupyter'] },
+    { group: 'Web and cloud', color: '#6fd8ff', items: ['FastAPI', 'Flask', 'REST APIs', 'AWS'] },
+    { group: 'Tools', color: '#8fe36a', items: ['Git', 'LangChain', 'ChromaDB', 'Figma', 'Colab'] },
   ],
   positions: [
     {

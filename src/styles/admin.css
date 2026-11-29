@@ -246,3 +246,136 @@ pre {
 .login .box {
   width: min(100%, 380px);
 }
+
+/* Skills: one card per group, with removable chips and an add box. */
+.state {
+  min-height: 1.4em;
+  font-weight: 600;
+}
+
+.state.dirty {
+  color: var(--danger);
+}
+
+.groups {
+  display: grid;
+  gap: 12px;
+}
+
+.sgroup {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--tile);
+  border: 2px solid var(--line);
+  border-left: 8px solid var(--g);
+  border-radius: 10px;
+}
+
+.sgroup-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sgroup-head input[type='color'] {
+  width: 40px;
+  height: 36px;
+  padding: 2px;
+  background: var(--tile);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+}
+
+.sgroup-name {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  font: 600 17px var(--font-d);
+}
+
+.sgroup-head .count {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips .empty {
+  font-size: 14px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 3px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Icons sit on the same dark square as on the site, so light brand colours stay visible. */
+.chip svg {
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  background: #1b2030;
+  border-radius: 5px;
+  fill: var(--c);
+}
+
+.chip svg.line {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chip button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 5px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chip button:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+.add-skill {
+  display: flex;
+  gap: 6px;
+}
+
+.add-skill input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+}

@@ -1,4 +1,4 @@
-export const SCOPES = ['read:all', 'projects:write', 'posts:write'] as const;
+export const SCOPES = ['read:all', 'projects:write', 'posts:write', 'skills:write'] as const;
 export type Scope = (typeof SCOPES)[number];
 
 export interface Project {
@@ -35,6 +35,13 @@ export interface Post {
 
 export type PostInput = Pick<Post, 'url' | 'text' | 'image' | 'posted_at'>;
 
+/** A group of skills in the inventory, like "Languages". Its colour tints the slots and the filter button. */
+export interface SkillGroup {
+  group: string;
+  color: string;
+  items: string[];
+}
+
 export interface Token {
   id: string;
   name: string;
@@ -60,4 +67,7 @@ export interface Store {
   deleteToken(id: string): Promise<boolean>;
   /** Stores an image and returns the URL to load it from. */
   saveUpload(name: string, type: string, bytes: Uint8Array): Promise<string>;
+  /** The skill groups set in the editor, or null when none have been saved yet. */
+  getSkills(): Promise<SkillGroup[] | null>;
+  saveSkills(groups: SkillGroup[]): Promise<void>;
 }

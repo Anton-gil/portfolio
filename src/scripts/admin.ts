@@ -1,4 +1,6 @@
-// The editor at /admin. All text goes in through textContent, never innerHTML.
+// The editor at /admin. All text goes in through textContent, never innerHTML
+// (the one exception is skill icons, which come from our own icon table, never from what was typed).
+import { KNOWN_SKILLS, skillIcon } from '../lib/skill-icons';
 
 interface Project {
   id: string;
@@ -19,6 +21,12 @@ interface Post {
   url: string;
   text: string;
   posted_at: string;
+}
+
+interface SkillGroup {
+  group: string;
+  color: string;
+  items: string[];
 }
 
 interface Token {
@@ -257,12 +265,161 @@ postForm.addEventListener('submit', async (event) => {
   }
 });
 
+// Skills
+let groups: SkillGroup[] = [];
+let dirty = false;
+const groupsNode = $('#skill-groups');
+const saveSkillsButton = $<HTMLButtonElement>('#save-skills');
+const skillsState = $('#skills-state');
+const groupColours = ['#ffc93c', '#ff6a3d', '#b98bff', '#3ff0c4', '#6fd8ff', '#8fe36a', '#ff7ab6', '#f4f1ea'];
+
+$('#known-skills').replaceChildren(...KNOWN_SKILLS.map((name) => el('option', { value: name })));
+
+function markDirty(on = true) {
+  dirty = on;
+  saveSkillsButton.disabled = !on;
+  skillsState.textContent = on ? 'Unsaved changes' : '';
+  skillsState.classList.toggle('dirty', on);
+}
+
+addEventListener('beforeunload', (event) => {
+  if (dirty) event.preventDefault();
+});
+
+async function loadSkills() {
+  groups = (await api<{ groups: SkillGroup[] }>(`/api/skills?fresh=${Date.now()}`)).groups;
+  renderSkills();
+}
+
+function chip(name: string, group: SkillGroup, onRemove: () => void) {
+  const icon = skillIcon(name, group.color);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  if (!icon.filled) svg.classList.add('line');
+  svg.style.setProperty('--c', icon.color);
+  svg.innerHTML = icon.svg;
+  const remove = el('button', { type: 'button', 'aria-label': `Remove ${name}`, title: `Remove ${name}` }, '×');
+  remove.addEventListener('click', onRemove);
+  return el('li', { class: 'chip' }, svg, el('span', {}, name), remove);
+}
+
+/** Re-draws every group. `focusGroup` puts the cursor back in that group's add box. */
+function renderSkills(focusGroup = -1) {
+  groupsNode.replaceChildren(
+    ...groups.map((group, index) => {
+      const card = el('div', { class: 'sgroup' });
+      card.style.setProperty('--g', group.color);
+
+      const colour = el('input', { type: 'color', value: group.color, 'aria-label': `Colour for ${group.group}` });
+      colour.addEventListener('input', () => {
+        group.color = colour.value;
+        card.style.setProperty('--g', group.color);
+        markDirty();
+      });
+      // Line icons follow the group colour, so redraw them once the picker closes.
+      colour.addEventListener('change', () => renderSkills());
+      const name = el('input', { class: 'sgroup-name', value: group.group, maxlength: '30', 'aria-label': 'Group name' });
+      name.addEventListener('input', () => {
+        group.group = name.value;
+        markDirty();
+      });
+      const count = el('span', { class: 'count' }, `${group.items.length} ${group.items.length === 1 ? 'skill' : 'skills'}`);
+      const up = button('↑', () => moveGroup(index, -1), `Move ${group.group} up`);
+      const down = button('↓', () => moveGroup(index, 1), `Move ${group.group} down`);
+      up.disabled = index === 0;
+      down.disabled = index === groups.length - 1;
+      const remove = button(
+        'Remove group',
+        () => {
+          if (group.items.length && !confirm(`Remove "${group.group}" and its ${group.items.length} skills?`)) return;
+          groups.splice(index, 1);
+          markDirty();
+          renderSkills();
+        },
+        `Remove the ${group.group} group`,
+      );
+
+      const chips = el('ul', { class: 'chips' });
+      chips.append(
+        ...(group.items.length
+          ? group.items.map((item, i) =>
+              chip(item, group, () => {
+                group.items.splice(i, 1);
+                markDirty();
+                renderSkills();
+              }),
+            )
+          : [el('li', { class: 'empty' }, 'No skills yet. Add one below.')]),
+      );
+
+      const input = el('input', {
+        list: 'known-skills',
+        maxlength: '32',
+        placeholder: 'Add a skill, for example Docker',
+        'aria-label': `Add a skill to ${group.group}`,
+      });
+      const add = el('form', { class: 'add-skill' }, input, el('button', { class: 'btn small', type: 'submit' }, 'Add'));
+      add.addEventListener('submit', (event) => {
+        event.preventDefault();
+        // Commas add several at once: "Docker, Redis".
+        const typed = input.value.split(',').map((s) => s.trim()).filter(Boolean);
+        const have = new Set(groups.flatMap((g) => g.items.map((s) => s.toLowerCase())));
+        const added: string[] = [];
+        for (const skill of typed) {
+          if (have.has(skill.toLowerCase())) continue;
+          have.add(skill.toLowerCase());
+          added.push(skill.slice(0, 32));
+        }
+        if (!added.length) {
+          toast(typed.length ? 'That skill is already in the list' : 'Type a skill first', true);
+          return;
+        }
+        group.items.push(...added);
+        markDirty();
+        renderSkills(index);
+      });
+
+      card.append(el('div', { class: 'sgroup-head' }, colour, name, count, up, down, remove), chips, add);
+      if (index === focusGroup) requestAnimationFrame(() => input.focus());
+      return card;
+    }),
+  );
+  if (!groups.length) groupsNode.append(el('p', { class: 'empty' }, 'No groups. Press "Add group" to start one.'));
+}
+
+function moveGroup(index: number, by: number) {
+  const [group] = groups.splice(index, 1);
+  groups.splice(index + by, 0, group);
+  markDirty();
+  renderSkills();
+}
+
+$('#add-group').addEventListener('click', () => {
+  let n = groups.length + 1;
+  while (groups.some((g) => g.group === `New group ${n}`)) n++;
+  groups.push({ group: `New group ${n}`, color: groupColours[groups.length % groupColours.length], items: [] });
+  markDirty();
+  renderSkills(groups.length - 1);
+});
+
+saveSkillsButton.addEventListener('click', async () => {
+  const saved = await attempt(async () => {
+    groups = (await api<{ groups: SkillGroup[] }>('/api/skills', 'PUT', { groups })).groups;
+  }, 'Skills saved');
+  if (saved) {
+    markDirty(false);
+    renderSkills();
+  }
+});
+
 // Tokens
 const tokenForm = $<HTMLFormElement>('#token-form');
 const scopeNames: Record<string, string> = {
   'posts:write': 'posts',
   'projects:write': 'projects',
   'read:all': 'read hidden',
+  'skills:write': 'skills',
 };
 
 async function loadTokens() {
@@ -336,12 +493,18 @@ curl -X PATCH  ${site}/api/projects/PROJECT_ID -H "Authorization: Bearer YOUR_TO
   -H "Content-Type: application/json" -d '{"hidden":true}'
 curl -X DELETE ${site}/api/projects/PROJECT_ID -H "Authorization: Bearer YOUR_TOKEN"
 
+# Replace the skills (needs a token with the skills permission)
+curl -X PUT ${site}/api/skills -H "Authorization: Bearer YOUR_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"groups":[{"group":"Languages","color":"#ffc93c","items":["Python","Go"]}]}'
+
 # Upload an image, then use the returned url as a project's "image"
 curl -X POST ${site}/api/upload -H "Authorization: Bearer YOUR_TOKEN" \\
   -H "Content-Type: image/png" --data-binary @shot.png
 
 # Anyone can read
 curl ${site}/api/projects
-curl ${site}/api/posts`;
+curl ${site}/api/posts
+curl ${site}/api/skills`;
 
-Promise.all([loadProjects(), loadPosts(), loadTokens()]).catch((err) => toast((err as Error).message, true));
+Promise.all([loadProjects(), loadSkills(), loadPosts(), loadTokens()]).catch((err) => toast((err as Error).message, true));

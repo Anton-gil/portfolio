@@ -6,3 +6,5 @@ dist/
 data/db.json
 data/uploads/
 .claude/
+.wrangler/
+.dev.vars

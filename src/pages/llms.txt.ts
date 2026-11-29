@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { profile } from '../data/profile';
+import { loadSkills } from '../lib/skills';
 import { store } from '../lib/store';
 import type { Project } from '../lib/types';
 
@@ -48,9 +49,9 @@ export const GET: APIRoute = async ({ site, url }) => {
     '## Projects',
     '',
     ...projects.map((p) => {
-      const where = p.link ?? p.repo;
+      const where = [p.link && `live: ${p.link}`, p.repo && `code: ${p.repo}`].filter(Boolean).join(', ');
       const meta = [p.year, ...p.tags].filter(Boolean).join(', ');
-      return `- **${p.title}**${where ? ` (${where})` : ''}: ${p.tagline}${meta ? ` [${meta}]` : ''}`;
+      return `- [${p.title}](${origin}/projects/${p.slug}): ${p.tagline}${meta ? ` [${meta}]` : ''}${where ? ` (${where})` : ''}`;
     }),
     '',
     '## Hackathons and competitions',
@@ -59,7 +60,7 @@ export const GET: APIRoute = async ({ site, url }) => {
     '',
     '## Skills',
     '',
-    ...profile.skills.map((g) => `- ${g.group}: ${g.items.join(', ')}`),
+    ...(await loadSkills()).filter((g) => g.items.length).map((g) => `- ${g.group}: ${g.items.join(', ')}`),
     '',
     '## Contact',
     '',

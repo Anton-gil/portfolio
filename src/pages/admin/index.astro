@@ -27,6 +27,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 
       <nav class="tabs" aria-label="Editor sections">
         <button class="btn" type="button" data-tab="projects" aria-current="true">Projects</button>
+        <button class="btn" type="button" data-tab="skills" aria-current="false">Skills</button>
         <button class="btn" type="button" data-tab="posts" aria-current="false">Posts</button>
         <button class="btn" type="button" data-tab="tokens" aria-current="false">API</button>
       </nav>
@@ -39,6 +40,23 @@ Astro.response.headers.set('Cache-Control', 'no-store');
           </div>
           <p class="hint">The order here is the order on the site. Changes can take a minute to appear once deployed.</p>
           <ul class="list" id="projects"></ul>
+        </section>
+
+        <section class="box" id="tab-skills" hidden>
+          <div class="row">
+            <h2>Skills</h2>
+            <div class="acts">
+              <button class="btn" id="add-group" type="button">Add group</button>
+              <button class="btn primary" id="save-skills" type="button" disabled>Save skills</button>
+            </div>
+          </div>
+          <p class="hint">
+            Add what you've learned and remove what you'd rather not show. Well-known tools get their real logo; anything else
+            gets a simple icon in its group's colour. Nothing changes on the site until you press Save.
+          </p>
+          <p class="state" id="skills-state" role="status"></p>
+          <div class="groups" id="skill-groups"></div>
+          <datalist id="known-skills"></datalist>
         </section>
 
         <section class="box" id="tab-posts" hidden>
@@ -62,6 +80,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
               <legend>Permissions</legend>
               <label class="check"><input type="checkbox" name="scopes" value="posts:write" checked /> Add and remove posts</label>
               <label class="check"><input type="checkbox" name="scopes" value="projects:write" /> Add, edit and remove projects</label>
+              <label class="check"><input type="checkbox" name="scopes" value="skills:write" /> Change the skills</label>
               <label class="check"><input type="checkbox" name="scopes" value="read:all" /> Read hidden projects</label>
             </fieldset>
             <div class="actions"><button class="btn primary" type="submit">Create token</button></div>

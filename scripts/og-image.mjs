@@ -8,23 +8,17 @@ const role = 'AI and Data Science Engineer';
 const line = 'Researcher · Builder · Chennai, India';
 const skills = ['Python', 'PyTorch', 'Computer vision', 'NLP', 'RAG', 'LLMs', 'Reinforcement learning'];
 
-// Stepped mountain and ground, drawn in blocks like the site.
+// The ground, drawn in blocks like the site.
 const B = 30;
-const peak = Array.from({ length: 16 }, (_, i) => Math.max(1, 11 - Math.abs(i - 7.5) * 1.4) | 0);
 let blocks = '';
-peak.forEach((h, i) => {
-  for (let j = 0; j < h; j++) {
-    const snow = j >= h - 2 && h > 6;
-    blocks += `<rect x="${720 + i * B}" y="${630 - 120 - (j + 1) * B}" width="${B}" height="${B}" fill="${snow ? '#eef3fa' : j % 2 ? '#6c6f7a' : '#777b86'}" stroke="#00000022"/>`;
-  }
-});
 for (let i = 0; i < 40; i++) {
   blocks += `<rect x="${i * B}" y="510" width="${B}" height="${B}" fill="${i % 3 ? '#5fae3c' : '#6cbf45'}" stroke="#00000022"/>`;
   for (let j = 1; j < 4; j++) blocks += `<rect x="${i * B}" y="${510 + j * B}" width="${B}" height="${B}" fill="${(i + j) % 2 ? '#7a4c2c' : '#8b5a36'}" stroke="#00000022"/>`;
 }
 
 // The mascot, from the site's own drawing, scaled up.
-const pet = `<g transform="translate(990 330) scale(3)">
+// The mascot, standing on the grass at his side.
+const pet = `<g transform="translate(64 420) scale(1.4)">
   <rect x="14" y="58" width="7" height="6" fill="#1e1f26"/><rect x="27" y="58" width="7" height="6" fill="#1e1f26"/>
   <rect x="5" y="42" width="5" height="10" fill="#23252e"/><rect x="38" y="42" width="5" height="10" fill="#23252e"/>
   <rect x="10" y="40" width="28" height="18" fill="#23252e"/><polygon points="19,40 29,40 24,47" fill="#f4f1ea"/>
@@ -53,14 +47,20 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" f
   <circle cx="900" cy="250" r="220" fill="url(#sun)"/>
   <rect x="872" y="222" width="56" height="56" fill="#ffe2a8"/>
   ${blocks}
-  ${pet}
   <rect x="40" y="90" width="700" height="360" rx="10" fill="#0c0e18cc" stroke="#ffffff22"/>
   <text x="70" y="160" font-size="22" fill="#ffc93c" letter-spacing="3" font-weight="600">PORTFOLIO</text>
   <text x="70" y="240" font-size="76" fill="#ffffff" font-weight="700" letter-spacing="-2">${name}</text>
   <text x="70" y="295" font-size="34" fill="#7fe3c4" font-weight="600">${role}</text>
   <text x="70" y="342" font-size="24" fill="#c9cede">${line}</text>
   ${chips}
+  ${pet}
 </svg>`;
 
-await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(fileURLToPath(new URL('../public/og.png', import.meta.url)));
+// His photo stands on the right, in front of the mountain, cut off at the bottom edge.
+const photo = await sharp(fileURLToPath(new URL('../public/anton.webp', import.meta.url))).resize({ height: 590 }).toBuffer();
+const { width: photoWidth } = await sharp(photo).metadata();
+await sharp(Buffer.from(svg))
+  .composite([{ input: photo, left: Math.round(1200 - photoWidth - 30), top: 40 }])
+  .png({ compressionLevel: 9 })
+  .toFile(fileURLToPath(new URL('../public/og.png', import.meta.url)));
 console.log('Wrote public/og.png');

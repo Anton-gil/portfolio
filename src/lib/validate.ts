@@ -1,4 +1,4 @@
-import type { PostInput, ProjectInput, Scope } from './types';
+import type { PostInput, ProjectInput, Scope, SkillGroup } from './types';
 import { SCOPES } from './types';
 
 export class Invalid extends Error {}
@@ -92,6 +92,33 @@ export function parseToken(body: Body): { name: string; scopes: Scope[] } {
     : [];
   if (!scopes.length) throw new Invalid('Pick at least one permission');
   return { name, scopes };
+}
+
+/** Body: { "groups": [{ "group": "Languages", "color": "#ffc93c", "items": ["Python"] }] }. Repeats are dropped. */
+export function parseSkills(body: Body): SkillGroup[] {
+  const raw = body.groups;
+  if (!Array.isArray(raw)) throw new Invalid('groups must be a list');
+  if (raw.length > 12) throw new Invalid('Use 12 groups or fewer');
+  const names = new Set<string>();
+  return raw.map((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Invalid('Each group must be an object');
+    const g = entry as Body;
+    const group = text(g.group, 'Group name', 30, true);
+    if (names.has(group.toLowerCase())) throw new Invalid(`There are two groups called "${group}"`);
+    names.add(group.toLowerCase());
+    if (!Array.isArray(g.items)) throw new Invalid(`${group}: items must be a list`);
+    if (g.items.length > 40) throw new Invalid(`${group}: use 40 skills or fewer`);
+    const seen = new Set<string>();
+    const items: string[] = [];
+    for (const item of g.items) {
+      const name = text(item, 'Skill', 32);
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      items.push(name);
+    }
+    const hex = typeof g.color === 'string' && /^#[0-9a-f]{6}$/i.test(g.color) ? g.color.toLowerCase() : '#eef0f7';
+    return { group, color: hex, items };
+  });
 }
 
 export function uniqueSlug(title: string, taken: string[]): string {

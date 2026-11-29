@@ -81,6 +81,14 @@ export function pop(): void {
   tone(a, 'triangle', 300, 720, 0.06, 0.1);
 }
 
+/** A milestone reached: two quick rising notes. */
+export function chime(): void {
+  const a = audio();
+  if (!a) return;
+  tone(a, 'square', 784, 784, 0.035, 0.09);
+  setTimeout(() => tone(a, 'square', 1175, 1175, 0.035, 0.16), 95);
+}
+
 /** The mascot landing after a fall. */
 export function thud(): void {
   const a = audio();

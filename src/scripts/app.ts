@@ -1,5 +1,6 @@
 // Everything interactive on the public page: the descent, the depth meter, the sideways
 // rows, settings, project details and the command menu.
+import { initAchievements } from './achievements';
 import { initParticles, type Weather } from './particles';
 import { initPet } from './pet';
 import { click, pop, setSound, tick } from './sound';
@@ -8,6 +9,7 @@ import { initWorld } from './world';
 
 interface ProjectData {
   id: string;
+  slug: string;
   title: string;
   tagline: string;
   description: string;
@@ -87,20 +89,22 @@ function stepDown() {
 }
 
 const particles = initParticles($<HTMLCanvasElement>('#fx'), stepDown);
-const world = initWorld($<HTMLCanvasElement>('#world'), stepDown);
+const world = initWorld($<HTMLCanvasElement>('#world'), $('#world-strip'), stepDown);
 
-// Fancy draws the 3D shader world; if it can't run here, the painted scenery stays.
+// Fancy paints the 3D world once and scrolls it; Ultra draws it live every frame.
+// If neither can run here, the painted scenery stays.
 function syncEffects() {
   const fancy = root.dataset.gfx === 'high';
   if (fancy && !calm() && !document.hidden) particles.start();
   else particles.stop();
-  const on = fancy && world.start();
-  if (!on) world.stop();
-  root.classList.toggle('world-on', on);
+  if (!fancy || !world.start(root.dataset.world === 'live' ? 'live' : 'baked')) world.stop();
 }
 
 const settings: Record<string, (value: string) => void> = {
-  gfx: (value) => (root.dataset.gfx = value === 'auto' ? autoGfx() : value),
+  gfx: (value) => {
+    root.dataset.gfx = value === 'auto' ? autoGfx() : value === 'ultra' ? 'high' : value;
+    root.dataset.world = value === 'ultra' ? 'live' : 'baked';
+  },
   motion: (value) => (root.dataset.motion = value),
   sky: (value) => (root.dataset.phase = value === 'auto' ? phaseNow() : value),
   pet: (value) => (root.dataset.pet = value),
@@ -128,6 +132,7 @@ document.addEventListener('visibilitychange', syncEffects);
 
 // ---------------------------------------------------------------- the descent
 
+const achievements = initAchievements();
 const sections = $$('[data-sec]');
 const nodes = $$('.meter a');
 const pin = $('#pin');
@@ -172,6 +177,8 @@ function enter(index: number) {
   pet.light(dark >= 0.3);
   particles.set((section.dataset.weather as Weather) ?? 'none');
   if (section.id === 'posts') seePosts();
+  // Behind the loading screen nobody would see it, so the boot code catches up once it lifts.
+  if (root.classList.contains('ready')) achievements.reach(section);
 }
 
 function queueUpdate() {
@@ -391,47 +398,17 @@ if (typed && !calm()) {
   setTimeout(tick, 2600);
 }
 
-// ---------------------------------------------------------------- project details
+// ---------------------------------------------------------------- dialogs
 
-const projectDialog = $<HTMLDialogElement>('#project');
 const palette = $<HTMLDialogElement>('#palette');
 const settingsDialog = $<HTMLDialogElement>('#settings');
-const dialogs = [projectDialog, palette, settingsDialog];
+const dialogs = [palette, settingsDialog];
 
 function openOnly(dialog: HTMLDialogElement) {
   for (const other of dialogs) if (other !== dialog && other.open) other.close();
   if (dialog.open) return;
   dialog.showModal();
   pop();
-}
-
-function openProject(id: string) {
-  const project = data.projects.find((p) => p.id === id);
-  if (!project) return;
-  $('#pj-title').textContent = project.title;
-  $('#pj-meta').textContent = project.year ? String(project.year) : '';
-  const image = $<HTMLImageElement>('#pj-img');
-  image.hidden = !project.image;
-  if (project.image) image.src = project.image;
-  else image.removeAttribute('src');
-  $('#pj-body').replaceChildren(
-    ...(project.description || project.tagline).split(/\n{2,}/).map((text) => make('p', text)),
-  );
-  $('#pj-tags').replaceChildren(...project.tags.map((tag) => make('li', tag)));
-  const links = $('#pj-links');
-  links.replaceChildren();
-  for (const [label, href] of [
-    ['Open project', project.link],
-    ['View code', project.repo],
-  ] as const) {
-    if (!href) continue;
-    const a = make('a', label, 'btn');
-    a.href = href;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    links.append(a);
-  }
-  openOnly(projectDialog);
 }
 
 async function copyEmail(button?: HTMLElement) {
@@ -460,8 +437,6 @@ document.addEventListener('click', (event) => {
     goTo(go.dataset.go!);
     return;
   }
-  const project = target.closest<HTMLElement>('[data-project]');
-  if (project) return openProject(project.dataset.project!);
   // The email button copies the address instead of opening a mail app.
   const copy = target.closest<HTMLElement>('[data-copy]');
   if (copy) {
@@ -492,12 +467,13 @@ const open = (url: string) => window.open(url, '_blank', 'noopener');
 
 const commands: Command[] = [
   ...sections.map((s) => ({ label: `Go to ${s.dataset.title?.toLowerCase()}`, hint: 'Section', run: () => goTo(s.id) })),
-  ...data.projects.map((p) => ({ label: p.title, hint: 'Project', run: () => openProject(p.id) })),
+  ...data.projects.map((p) => ({ label: p.title, hint: 'Project', run: () => (location.href = `/projects/${p.slug}`) })),
   { label: 'Copy email', hint: 'Contact', run: () => void copyEmail() },
   { label: 'Open GitHub', hint: 'Contact', run: () => open(data.github) },
   { label: 'Open LinkedIn', hint: 'Contact', run: () => open(data.linkedin) },
   { label: 'Open settings', hint: 'Settings', run: () => openOnly(settingsDialog) },
   { label: 'Graphics: fancy', hint: 'Settings', run: () => applySetting('gfx', 'high') },
+  { label: 'Graphics: ultra (live 3D)', hint: 'Settings', run: () => applySetting('gfx', 'ultra') },
   { label: 'Graphics: fast', hint: 'Settings', run: () => applySetting('gfx', 'low') },
   { label: 'Graphics: auto', hint: 'Settings', run: () => applySetting('gfx', 'auto') },
   { label: 'Sky: follow Chennai time', hint: 'Sky', run: () => applySetting('sky', 'auto') },
@@ -619,4 +595,5 @@ Promise.race([fontsReady, new Promise((resolve) => setTimeout(resolve, 1500))]).
   measure();
   root.classList.add('ready');
   syncEffects();
+  if (current >= 0) achievements.reach(sections[current]);
 });
