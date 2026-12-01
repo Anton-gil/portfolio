@@ -7,7 +7,7 @@ import { click, pop, setSound, tick } from './sound';
 import { buildTextures } from './textures';
 import { startTracking } from './track';
 import type { PanoramaView } from './panorama';
-import { initWorld } from './world';
+import type { World } from './world';
 
 interface ProjectData {
   id: string;
@@ -77,7 +77,6 @@ const tracker = startTracking();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => reducedMotion.matches || root.dataset.motion === 'off';
 
-buildTextures();
 const pet = initPet();
 
 // ---------------------------------------------------------------- settings
@@ -104,7 +103,32 @@ function stepDown() {
 }
 
 const particles = initParticles($<HTMLCanvasElement>('#fx'), stepDown);
-const world = initWorld($<HTMLCanvasElement>('#world'), $('#world-strip'), stepDown);
+
+// The world background: its block textures and its 3D code are only loaded once it's actually shown,
+// so visitors on the panorama never pay for them.
+let texturesBuilt = false;
+let worldView: Promise<World> | null = null;
+
+function syncWorld(fancy: boolean, panorama: boolean) {
+  if (panorama) {
+    worldView?.then((w) => w.stop());
+    return;
+  }
+  if (!texturesBuilt) {
+    texturesBuilt = true;
+    buildTextures();
+  }
+  if (!fancy) {
+    worldView?.then((w) => w.stop());
+    return;
+  }
+  worldView ??= import('./world').then((m) => m.initWorld($<HTMLCanvasElement>('#world'), $('#world-strip'), stepDown));
+  worldView.then((w) => {
+    // The setting may have changed while the code was loading.
+    const still = root.dataset.gfx === 'high' && root.dataset.bg !== 'panorama';
+    if (!still || !w.start(root.dataset.world === 'live' ? 'live' : 'baked')) w.stop();
+  });
+}
 
 // Fancy paints the 3D world once and scrolls it; Ultra draws it live every frame.
 // If neither can run here, the painted scenery stays. The panorama background replaces both.
@@ -113,7 +137,7 @@ function syncEffects() {
   const panorama = root.dataset.bg === 'panorama';
   if (fancy && !calm() && !document.hidden) particles.start();
   else particles.stop();
-  if (!fancy || panorama || !world.start(root.dataset.world === 'live' ? 'live' : 'baked')) world.stop();
+  syncWorld(fancy, panorama);
   syncPanorama();
 }
 
@@ -314,6 +338,9 @@ for (const rail of $$('[data-rail]')) {
   const track = $$('.rail-track', rail)[0];
   const fill = $$('.rail-bar i', rail)[0];
   const cart = $$('.cart', rail)[0];
+  const count = $$('.rail-count', rail)[0];
+  // The "See all" card at the end of a row isn't counted.
+  const cards = $$(':scope > :not([data-end])', track);
   let railQueued = false;
 
   const sync = () => {
@@ -322,6 +349,13 @@ for (const rail of $$('[data-rail]')) {
     const progress = room > 0 ? track.scrollLeft / room : 0;
     const shown = room > 0 ? track.clientWidth / track.scrollWidth : 1;
     if (fill) fill.style.transform = `translate3d(${progress * (1 - shown) * 100}%,0,0) scaleX(${shown})`;
+    if (count && cards.length > 1) {
+      // The first card still mostly on screen, or the last one once the row is at its end.
+      const left = track.getBoundingClientRect().left;
+      let at = cards.findIndex((card) => card.getBoundingClientRect().right > left + card.offsetWidth * 0.5);
+      if (at < 0 || progress > 0.995) at = cards.length - 1;
+      count.textContent = `${at + 1} / ${cards.length}`;
+    }
     if (cart) {
       const lane = cart.parentElement!;
       cart.style.transform = `translate3d(${progress * (lane.clientWidth - cart.offsetWidth)}px,0,0)`;
@@ -334,6 +368,7 @@ for (const rail of $$('[data-rail]')) {
   };
   track.addEventListener('scroll', queueSync, { passive: true });
   new ResizeObserver(sync).observe(track);
+  sync();
 
   const step = (direction: number) => {
     const card = track.firstElementChild as HTMLElement | null;
@@ -759,4 +794,45 @@ Promise.race([fontsReady, new Promise((resolve) => setTimeout(resolve, 1500))]).
   root.classList.add('ready');
   syncEffects();
   if (current >= 0) achievements.reach(sections[current]);
+  setTimeout(offerTip, 3500);
 });
+
+// ---------------------------------------------------------------- first-visit tip
+
+// Points first-time visitors at Settings, so the panorama doesn't look like the only look the site has.
+// Shown once, and only while they're still near the top; it never comes back once it's been seen.
+function offerTip() {
+  const tip = $('#tip');
+  const button = $('#open-settings');
+  // Anyone who has already picked a background has found Settings on their own.
+  if (saved.get('tip') || saved.get('bg') || saved.get('pano')) return;
+  if (scrollY > innerHeight * 0.5 || document.querySelector('dialog[open]')) return;
+
+  const box = button.getBoundingClientRect();
+  tip.style.setProperty('--arrow', `${Math.round(innerWidth - (box.left + box.width / 2))}px`);
+  tip.hidden = false;
+  button.classList.add('beckon');
+  saved.set('tip', 'seen');
+
+  const close = () => {
+    tip.hidden = true;
+    button.classList.remove('beckon');
+    removeEventListener('scroll', onScroll);
+    clearTimeout(timer);
+  };
+  const onScroll = () => {
+    if (scrollY > innerHeight * 0.5) close();
+  };
+  const timer = setTimeout(close, 20000);
+  addEventListener('scroll', onScroll, { passive: true });
+  button.addEventListener('click', close, { once: true });
+  tip.addEventListener('click', (event) => {
+    const choice = (event.target as Element).closest<HTMLElement>('[data-tip]')?.dataset.tip;
+    if (!choice) return;
+    close();
+    if (choice !== 'open') return;
+    tracker.event('tip:open');
+    openOnly(settingsDialog);
+    settingsDialog.querySelector('input[name="bg"]')?.closest('fieldset')?.scrollIntoView({ block: 'start' });
+  });
+}

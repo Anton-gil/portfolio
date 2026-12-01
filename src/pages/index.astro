@@ -213,7 +213,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
-<html lang="en" data-phase="day" data-gfx="low" data-motion="on" data-pet="on" data-bg="world">
+<html lang="en" data-phase="day" data-gfx="low" data-motion="on" data-pet="on" data-bg="world" data-pano-default={defaultPanorama}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -270,6 +270,22 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
         root.dataset.pet = get('pet', 'on');
         // Panorama unless the visitor chose the world. Without script the painted world shows instead.
         root.dataset.bg = get('bg', 'panorama') === 'world' ? 'world' : 'panorama';
+        // Start fetching the panorama's six faces now, while the rest of the page loads. Phones and data-saver
+        // connections get the half-size set; src/scripts/panorama.ts picks the same files.
+        if (root.dataset.bg === 'panorama') {
+          var scene = get('pano', root.dataset.panoDefault || '');
+          if (!/^[a-z-]{1,40}$/.test(scene)) scene = root.dataset.panoDefault || '';
+          var small =
+            Math.min(screen.width || innerWidth, screen.height || innerHeight) <= 600 ||
+            (navigator.connection && navigator.connection.saveData);
+          for (var n = 0; n < 6 && scene; n++) {
+            var link = document.createElement('link');
+            link.rel = 'preload';
+            link.as = 'image';
+            link.href = '/panoramas/' + scene + '/' + (small ? 's' : '') + n + '.webp';
+            document.head.appendChild(link);
+          }
+        }
       })();
     </script>
   </head>
@@ -293,6 +309,19 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
       </button>
       <button class="btn small" id="open-palette" type="button" aria-label="Open the command menu"><kbd>/</kbd><b>Menu</b></button>
     </header>
+
+    <!-- Shown once to first-time visitors, pointing at Settings so they know the background can change. -->
+    <div class="tip" id="tip" role="status" hidden>
+      <i class="tip-ico" aria-hidden="true"></i>
+      <div class="tip-body">
+        <p class="tip-k">Make it yours</p>
+        <p class="tip-t">Pick another Minecraft panorama, switch to the 3D world, or change the sky and graphics.</p>
+        <div class="tip-acts">
+          <button class="li-open" type="button" data-tip="open">Show me</button>
+          <button class="li-open tip-later" type="button" data-tip="close">Got it</button>
+        </div>
+      </div>
+    </div>
 
     <nav class="meter" aria-label="Layers, top to bottom">
       <i id="pin" aria-hidden="true"></i>
@@ -656,6 +685,22 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
                     </footer>
                   </article>
                 ))}
+                {
+                  profile.links.linkedin && (
+                    <a
+                      class="slab li-end"
+                      href={`${profile.links.linkedin.replace(/\/+$/, '')}/recent-activity/all/`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-end
+                      data-track="post:see-all"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true" set:html={linkedinMark} />
+                      <b>See all posts on LinkedIn</b>
+                      <span>Follow along for what I'm building next.</span>
+                    </a>
+                  )
+                }
               </Rail>
             ) : (
               <div class="wrap">

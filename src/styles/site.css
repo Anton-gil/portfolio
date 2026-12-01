@@ -658,6 +658,21 @@ img.banner { image-rendering: auto; background: linear-gradient(110deg, #141826 
 #viewer-count { margin-right: auto; color: #262626; font: 600 16px var(--font-d); }
 
 .rail-ui { display: flex; align-items: center; gap: 12px; padding: 0 var(--gut); }
+.rail-count { min-width: 5ch; color: #eef0f7; font: 600 13px var(--font-d); text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); font-variant-numeric: tabular-nums; }
+.rail-count:empty { display: none; }
+
+/* The last card in the posts row: a stone panel that leads to the rest on LinkedIn. */
+.sec .slab.li-end {
+  flex-basis: min(260px, 70vw); align-self: stretch; justify-content: center; align-items: center; gap: 10px; padding: 24px 18px;
+  background: #c6c6c6; color: #262626; text-align: center; text-decoration: none;
+  border: 3px solid #0d0d0d; border-radius: 6px; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #555, 0 26px 50px -18px rgba(0, 0, 0, 0.85);
+}
+.li-end svg { width: 52px; height: 52px; fill: #0a66c2; filter: drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.25)); }
+.li-end b { font: 600 19px var(--font-d); }
+.li-end span { color: #4a4a4a; font-size: 14px; }
+.sec .slab.li-end:hover b { color: #1240b0; text-decoration: underline; text-underline-offset: 3px; }
+.sec .slab.li-end:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 /* In a tall row, the middle band still slides it sideways; the cursor says so. */
 .rail-track.slide-zone { cursor: ew-resize; }
 .rail-hint {
@@ -861,6 +876,33 @@ html:not(.ready) #pet, [data-pet='off'] #pet { display: none; }
   .toasts { top: 60px; right: 50%; translate: 50% 0; }
   .toast { translate: 0 -140%; }
 }
+
+/* ---------------------------------------------------------------- first-visit tip */
+/* A stone panel hanging from the Settings button, with a notch pointing at it. --arrow is set from script. */
+.tip {
+  position: fixed; top: 62px; right: 10px; z-index: 35; display: flex; gap: 12px; width: min(330px, calc(100vw - 20px));
+  padding: 12px 12px 12px 10px; background: #c6c6c6; color: #262626; border: 3px solid #0d0d0d; border-radius: 6px;
+  box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #555, 0 18px 40px -10px rgba(0, 0, 0, 0.75);
+  animation: tip-in 0.4s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.tip[hidden] { display: none; }
+.tip::before {
+  content: ''; position: absolute; top: -11px; right: calc(var(--arrow, 60px) - 10px - 8px); width: 14px; height: 14px;
+  background: #c6c6c6; border: 3px solid #0d0d0d; border-right: 0; border-bottom: 0; box-shadow: inset 3px 3px 0 #fff; rotate: 45deg;
+}
+@keyframes tip-in { from { opacity: 0; translate: 0 -10px; } }
+.tip-ico {
+  flex: none; width: 34px; height: 34px; margin-top: 2px; background: var(--yellow);
+  box-shadow: inset 4px 4px 0 rgba(255, 255, 255, 0.45), inset -4px -4px 0 rgba(0, 0, 0, 0.3), 0 0 0 2px #0d0d0d;
+}
+.tip-body { display: grid; gap: 6px; }
+.tip-k { margin: 0; font: 600 16px var(--font-d); }
+.tip-t { margin: 0; color: #3a3a3a; font-size: 14px; line-height: 1.45; }
+.tip-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+.tip-later { background: #5f5f5f; }
+/* While the tip is up, the Settings button glows so the eye goes to it. */
+.top .btn.beckon { box-shadow: 0 0 0 2px var(--yellow), 0 0 22px 2px color-mix(in srgb, var(--yellow) 70%, transparent); animation: beckon 1.1s ease-in-out infinite alternate; }
+@keyframes beckon { to { box-shadow: 0 0 0 2px var(--yellow), 0 0 6px 0 color-mix(in srgb, var(--yellow) 40%, transparent); } }
 
 /* ---------------------------------------------------------------- panorama background */
 /* A cube of six pictures around the camera, like the game's title screen. It replaces the world and its scenery. */
