@@ -5,10 +5,12 @@ import '../styles/base.css';
 import '../styles/site.css';
 import Pet from '../components/Pet.astro';
 import Rail from '../components/Rail.astro';
+import { PANORAMAS } from '../data/panoramas';
 import { profile } from '../data/profile';
 import { siGithub, siGmail, siInstagram, siYoutube } from 'simple-icons';
 import { banner, rng } from '../lib/banner';
 import { skillIcon } from '../lib/skill-icons';
+import { loadDefaultPanorama } from '../lib/panorama';
 import { loadSkills } from '../lib/skills';
 import { store } from '../lib/store';
 import { svgUrl, terrain } from '../lib/terrain';
@@ -26,6 +28,8 @@ try {
 
 // Saved in the editor, or the starting list in profile.ts. Empty groups are left off the page.
 const skillGroups = (await loadSkills()).filter((g) => g.items.length);
+// The panorama visitors see first if they switch the background to Panorama, chosen in the editor.
+const defaultPanorama = await loadDefaultPanorama();
 
 // The page is the same for everyone, so the CDN can serve it and refresh it in the background.
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
@@ -153,6 +157,8 @@ const pageData = {
     image,
   })),
   latestPost: posts[0]?.id ?? null,
+  panorama: defaultPanorama,
+  panoramas: PANORAMAS,
   email: profile.email,
   github: profile.links.github,
   linkedin: profile.links.linkedin,
@@ -207,7 +213,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
 ---
 
 <!doctype html>
-<html lang="en" data-phase="day" data-gfx="low" data-motion="on" data-pet="on">
+<html lang="en" data-phase="day" data-gfx="low" data-motion="on" data-pet="on" data-bg="world">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -262,6 +268,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
         root.dataset.gfx = gfx === 'auto' ? (weak ? 'low' : 'high') : gfx === 'ultra' ? 'high' : gfx;
         root.dataset.motion = get('motion', 'on');
         root.dataset.pet = get('pet', 'on');
+        root.dataset.bg = get('bg', 'world') === 'panorama' ? 'panorama' : 'world';
       })();
     </script>
   </head>
@@ -301,6 +308,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
       </ol>
     </nav>
 
+    <div id="pano" aria-hidden="true"></div>
     <canvas id="world" aria-hidden="true"></canvas>
     <div id="world-strip" aria-hidden="true"></div>
     <div id="dark" aria-hidden="true"></div>
@@ -704,6 +712,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
                 }
               </div>
               <a class="top-link" href="#home" data-go="home">Back to top</a>
+              <p class="pano-credit page-credit" data-pano-credit></p>
             </div>
           </div>
         </section>
@@ -738,6 +747,26 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
           <label><input type="radio" name="sky" value="day" /><span>Day</span></label>
           <label><input type="radio" name="sky" value="dusk" /><span>Dusk</span></label>
           <label><input type="radio" name="sky" value="night" /><span>Night</span></label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Background</legend>
+          <label><input type="radio" name="bg" value="world" /><span>World</span></label>
+          <label><input type="radio" name="bg" value="panorama" /><span>Panorama</span></label>
+        </fieldset>
+        <fieldset class="pano-pick">
+          <legend>Panorama</legend>
+          <div class="pano-list">
+            {
+              PANORAMAS.map((p) => (
+                <label class="pano-opt">
+                  <input type="radio" name="pano" value={p.id} />
+                  <img src={`/panoramas/${p.id}/thumb.webp`} alt="" width="360" height="90" loading="lazy" decoding="async" />
+                  <span>{p.name}</span>
+                </label>
+              ))
+            }
+          </div>
+          <p class="hint pano-credit" data-pano-credit></p>
         </fieldset>
         <fieldset class="seg">
           <legend>Sound</legend>

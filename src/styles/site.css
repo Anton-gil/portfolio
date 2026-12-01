@@ -853,3 +853,50 @@ html:not(.ready) #pet, [data-pet='off'] #pet { display: none; }
   .toasts { top: 60px; right: 50%; translate: 50% 0; }
   .toast { translate: 0 -140%; }
 }
+
+/* ---------------------------------------------------------------- panorama background */
+/* A cube of six pictures around the camera, like the game's title screen. It replaces the world and its scenery. */
+#pano {
+  position: fixed; inset: 0; z-index: 0; display: none; overflow: hidden; pointer-events: none;
+  perspective: var(--p, 500px); background: #05060a;
+}
+[data-bg='panorama'] #pano { display: block; }
+.pano-cube { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+/* One pixel of overlap on each face hides the seams between them. */
+.pano-cube i {
+  position: absolute; left: calc(var(--p) * -1 - 1px); top: calc(var(--p) * -1 - 1px);
+  width: calc(var(--p) * 2 + 2px); height: calc(var(--p) * 2 + 2px);
+  background: center / 100% 100% no-repeat; backface-visibility: hidden;
+}
+/* Black until all six faces have loaded, then it fades in. A soft dim at the edges keeps text readable. */
+#pano::before, #pano::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+#pano::before { background: #05060a; transition: opacity 0.8s; }
+#pano.loaded::before { opacity: 0; }
+#pano::after { background: radial-gradient(ellipse at center, rgba(4, 6, 12, 0.18), rgba(4, 6, 12, 0.55)); }
+
+[data-bg='panorama'] :is(.scene, #dark, #grade, #world, #world-strip),
+[data-bg='panorama'] body::before { display: none; }
+[data-bg='panorama'] :is(.over, .sec) { background: none; }
+/* Blurring the panorama behind every card would mean re-blurring it on every frame it turns. */
+[data-bg='panorama'] :is(.glass, .slab) { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12, 14, 24, 0.8); }
+[data-bg='panorama'] { --hero-ink: #fff; --hero-sh: rgba(0, 0, 0, 0.75); --head-ink: #f4f6ff; --head-sh: rgba(0, 0, 0, 0.8); }
+
+/* Settings: pick a panorama. Only shown once the background is set to Panorama. */
+.pano-pick { display: none; margin: 0; padding: 0; border: 0; }
+[data-bg='panorama'] .pano-pick { display: grid; gap: 8px; }
+.pano-pick legend { margin-bottom: 6px; padding: 0; color: var(--muted); font: 600 13px var(--font-d); letter-spacing: 0.06em; text-transform: uppercase; }
+.pano-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px;
+  max-height: 260px; overflow-y: auto; padding: 2px; overscroll-behavior: contain;
+}
+.pano-opt { position: relative; display: grid; gap: 4px; padding: 4px; border: 2px solid var(--line); border-radius: 6px; cursor: pointer; }
+.pano-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.dlg .pano-opt img { width: 100%; height: auto; max-height: none; aspect-ratio: 4 / 1; border: 0; border-radius: 3px; background: #1b2030; }
+.pano-opt span { font: 600 13px var(--font-d); }
+.pano-opt:hover { border-color: var(--muted); }
+.pano-opt:has(input:checked) { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow); }
+.pano-opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pano-credit { margin: 0; font-size: 12.5px; line-height: 1.45; }
+.pano-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.page-credit { margin-top: 10px; color: var(--muted); }
+.page-credit:empty, .pano-credit:empty { display: none; }

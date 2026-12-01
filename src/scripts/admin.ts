@@ -303,6 +303,32 @@ $('#refresh-posts').addEventListener('click', () => {
   if (postUrls.length) void importPosts(postUrls, 'Refreshing');
 });
 
+// Default panorama
+const savePanorama = $<HTMLButtonElement>('#save-panorama');
+const panoramaState = $('#panorama-state');
+const panoramaChoice = () => document.querySelector<HTMLInputElement>('input[name="default-panorama"]:checked')?.value;
+let savedPanorama = '';
+
+async function loadPanorama() {
+  const { default: current } = await api<{ default: string }>('/api/panorama');
+  savedPanorama = current;
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[name="default-panorama"]')) input.checked = input.value === current;
+  savePanorama.disabled = true;
+  panoramaState.textContent = '';
+}
+
+document.querySelector('.pano-grid')?.addEventListener('change', () => {
+  const changed = panoramaChoice() !== savedPanorama;
+  savePanorama.disabled = !changed;
+  panoramaState.textContent = changed ? 'Not saved yet' : '';
+});
+
+savePanorama.addEventListener('click', async () => {
+  const choice = panoramaChoice();
+  if (!choice) return;
+  if (await attempt(() => api('/api/panorama', 'PUT', { default: choice }), 'Default panorama saved')) await loadPanorama();
+});
+
 // Skills
 let groups: SkillGroup[] = [];
 let dirty = false;
@@ -551,4 +577,4 @@ curl ${site}/api/projects
 curl ${site}/api/posts
 curl ${site}/api/skills`;
 
-Promise.all([loadProjects(), loadSkills(), loadPosts(), loadTokens()]).catch((err) => toast((err as Error).message, true));
+Promise.all([loadProjects(), loadSkills(), loadPosts(), loadPanorama(), loadTokens()]).catch((err) => toast((err as Error).message, true));

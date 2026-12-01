@@ -106,5 +106,14 @@ export function supabaseStore(url: string, key: string, bucket: string): Store {
     async saveSkills(groups) {
       await rest('settings', 'POST', { key: 'skills', value: groups, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates');
     },
+
+    async getDefaultPanorama() {
+      const found = await rest<{ value: { default?: string } }[]>('settings?select=value&key=eq.panorama');
+      return found[0]?.value?.default ?? null;
+    },
+
+    async saveDefaultPanorama(id) {
+      await rest('settings', 'POST', { key: 'panorama', value: { default: id }, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates');
+    },
   };
 }

@@ -5,6 +5,7 @@ import { initParticles, type Weather } from './particles';
 import { initPet } from './pet';
 import { click, pop, setSound, tick } from './sound';
 import { buildTextures } from './textures';
+import type { PanoramaView } from './panorama';
 import { initWorld } from './world';
 
 interface ProjectData {
@@ -20,9 +21,20 @@ interface ProjectData {
   image: string | null;
 }
 
+interface PanoramaData {
+  id: string;
+  name: string;
+  author: string;
+  license: string;
+  licenseUrl: string;
+  source: string;
+}
+
 interface PageData {
   projects: ProjectData[];
   latestPost: string | null;
+  panorama: string;
+  panoramas: PanoramaData[];
   email: string;
   github: string;
   linkedin: string;
@@ -92,12 +104,58 @@ const particles = initParticles($<HTMLCanvasElement>('#fx'), stepDown);
 const world = initWorld($<HTMLCanvasElement>('#world'), $('#world-strip'), stepDown);
 
 // Fancy paints the 3D world once and scrolls it; Ultra draws it live every frame.
-// If neither can run here, the painted scenery stays.
+// If neither can run here, the painted scenery stays. The panorama background replaces both.
 function syncEffects() {
   const fancy = root.dataset.gfx === 'high';
+  const panorama = root.dataset.bg === 'panorama';
   if (fancy && !calm() && !document.hidden) particles.start();
   else particles.stop();
-  if (!fancy || !world.start(root.dataset.world === 'live' ? 'live' : 'baked')) world.stop();
+  if (!fancy || panorama || !world.start(root.dataset.world === 'live' ? 'live' : 'baked')) world.stop();
+  syncPanorama();
+}
+
+// ---------------------------------------------------------------- panorama background
+
+const panoramaById = (id: string | null) => data.panoramas.find((p) => p.id === id);
+let panoramaScene = panoramaById(data.panorama) ? data.panorama : data.panoramas[0]?.id ?? '';
+let panoramaView: Promise<PanoramaView> | null = null;
+
+function syncPanorama() {
+  const on = root.dataset.bg === 'panorama';
+  creditPanorama(on);
+  if (!on) {
+    panoramaView?.then((view) => view.hide());
+    return;
+  }
+  // The panorama code and its images load only once someone turns it on.
+  panoramaView ??= import('./panorama').then((m) => m.initPanorama($('#pano')));
+  panoramaView.then((view) => view.show(panoramaScene, !calm()));
+}
+
+/** Each panorama's licence asks for credit, shown in Settings and at the foot of the page. */
+function creditPanorama(on: boolean) {
+  const p = panoramaById(panoramaScene);
+  for (const node of $$('[data-pano-credit]')) {
+    if (!on || !p) {
+      node.replaceChildren();
+      continue;
+    }
+    const by = make('a', p.author);
+    by.href = p.source;
+    by.target = '_blank';
+    by.rel = 'noopener noreferrer';
+    const license = make('a', p.license);
+    license.href = p.licenseUrl;
+    license.target = '_blank';
+    license.rel = 'noopener noreferrer';
+    node.replaceChildren(
+      `Panorama "${p.name}" by `,
+      by,
+      ', ',
+      license,
+      '. Not an official Minecraft website. Not approved by or associated with Mojang or Microsoft.',
+    );
+  }
 }
 
 const settings: Record<string, (value: string) => void> = {
@@ -109,8 +167,13 @@ const settings: Record<string, (value: string) => void> = {
   sky: (value) => (root.dataset.phase = value === 'auto' ? phaseNow() : value),
   pet: (value) => (root.dataset.pet = value),
   sound: (value) => setSound(value === 'on'),
+  bg: (value) => (root.dataset.bg = value === 'panorama' ? 'panorama' : 'world'),
+  pano: (value) => {
+    if (panoramaById(value)) panoramaScene = value;
+  },
 };
-const defaults: Record<string, string> = { gfx: 'auto', motion: 'on', sky: 'dusk', pet: 'on', sound: 'on' };
+// The world stays the normal background. Until a visitor picks a panorama, they get the editor's default.
+const defaults: Record<string, string> = { gfx: 'auto', motion: 'on', sky: 'dusk', pet: 'on', sound: 'on', bg: 'world', pano: panoramaScene };
 
 function applySetting(name: string, value: string, remember = true) {
   if (!settings[name]) return;
@@ -519,6 +582,8 @@ const commands: Command[] = [
   { label: 'Graphics: ultra (live 3D)', hint: 'Settings', run: () => applySetting('gfx', 'ultra') },
   { label: 'Graphics: fast', hint: 'Settings', run: () => applySetting('gfx', 'low') },
   { label: 'Graphics: auto', hint: 'Settings', run: () => applySetting('gfx', 'auto') },
+  { label: 'Background: panorama', hint: 'Settings', run: () => applySetting('bg', 'panorama') },
+  { label: 'Background: world', hint: 'Settings', run: () => applySetting('bg', 'world') },
   { label: 'Sky: follow Chennai time', hint: 'Sky', run: () => applySetting('sky', 'auto') },
   { label: 'View CV', hint: 'Contact', run: () => open(data.cv) },
   { label: 'Sky: dawn', hint: 'Sky', run: () => applySetting('sky', 'dawn') },

@@ -10,6 +10,7 @@ interface Db {
   posts: Post[];
   tokens: Token[];
   skills?: SkillGroup[];
+  panorama?: string;
 }
 
 const DIR = path.resolve(process.cwd(), 'data');
@@ -171,6 +172,13 @@ export function localStore(): Store {
     saveSkills: (groups) =>
       mutate((db) => {
         db.skills = groups;
+      }),
+
+    getDefaultPanorama: () => view((db) => db.panorama ?? null),
+
+    saveDefaultPanorama: (id) =>
+      mutate((db) => {
+        db.panorama = id;
       }),
   };
 }

@@ -52,6 +52,7 @@ Go to `/admin` and sign in with the password from `.env`.
 
 - **Projects:** add, edit, reorder, hide and delete. Each project has a block colour, which is the colour of its block in the landscape.
 - **Posts:** paste links to LinkedIn posts, one per line, and the site copies each post's text, photos, date, likes and comments. Photos are copied into Supabase storage, because LinkedIn's photo links can stop working. **Refresh all** updates the counts. Posts must be public (visible to Anyone).
+- **Background:** pick the default panorama. Visitors can switch the background from the world to a panorama in Settings and choose any of them; the world stays the normal background. The panoramas are community shader panoramas from Modrinth, listed with their creators and licences in `src/data/panoramas.ts`, and the site credits whichever one is showing.
 - **API:** create tokens for automations and revoke them. A token is shown once, when it is created. Only a hash of it is stored.
 
 ## The API

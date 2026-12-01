@@ -257,6 +257,56 @@ pre {
   color: var(--danger);
 }
 
+.pano-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.pano-tile {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  background: var(--tile);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.pano-tile:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.pano-tile input {
+  position: absolute;
+  opacity: 0;
+}
+
+.pano-tile:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.pano-tile img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 1;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #222;
+}
+
+.pano-tile span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pano-tile b {
+  color: var(--ink);
+}
+
 #post-state {
   white-space: pre-line;
   overflow-wrap: anywhere;

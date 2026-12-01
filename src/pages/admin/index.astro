@@ -2,6 +2,7 @@
 import '@fontsource-variable/pixelify-sans';
 import '../../styles/base.css';
 import '../../styles/admin.css';
+import { PANORAMAS } from '../../data/panoramas';
 import { hasSession } from '../../lib/auth';
 
 if (!hasSession(Astro.cookies)) return Astro.redirect('/admin/login');
@@ -29,6 +30,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
         <button class="btn" type="button" data-tab="projects" aria-current="true">Projects</button>
         <button class="btn" type="button" data-tab="skills" aria-current="false">Skills</button>
         <button class="btn" type="button" data-tab="posts" aria-current="false">Posts</button>
+        <button class="btn" type="button" data-tab="background" aria-current="false">Background</button>
         <button class="btn" type="button" data-tab="tokens" aria-current="false">API</button>
       </nav>
 
@@ -74,6 +76,31 @@ Astro.response.headers.set('Cache-Control', 'no-store');
             <p class="state" id="post-state" role="status"></p>
           </form>
           <ul class="list" id="posts"></ul>
+        </section>
+
+        <section class="box" id="tab-background" hidden>
+          <div class="row">
+            <h2>Default panorama</h2>
+            <button class="btn primary" id="save-panorama" type="button" disabled>Save default</button>
+          </div>
+          <p class="hint">
+            Visitors can switch the background from the world to a panorama in Settings. This is the panorama they see first;
+            they can still pick any other one. The world stays the normal background.
+          </p>
+          <p class="state" id="panorama-state" role="status"></p>
+          <div class="pano-grid" role="radiogroup" aria-label="Default panorama">
+            {
+              PANORAMAS.map((p) => (
+                <label class="pano-tile">
+                  <input type="radio" name="default-panorama" value={p.id} />
+                  <img src={`/panoramas/${p.id}/thumb.webp`} alt="" width="360" height="90" loading="lazy" />
+                  <span>
+                    <b>{p.name}</b> by {p.author}
+                  </span>
+                </label>
+              ))
+            }
+          </div>
         </section>
 
         <section class="box" id="tab-tokens" hidden>

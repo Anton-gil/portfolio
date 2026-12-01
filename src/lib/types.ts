@@ -79,4 +79,7 @@ export interface Store {
   /** The skill groups set in the editor, or null when none have been saved yet. */
   getSkills(): Promise<SkillGroup[] | null>;
   saveSkills(groups: SkillGroup[]): Promise<void>;
+  /** The panorama a visitor sees first when they switch the background to Panorama, set in the editor. */
+  getDefaultPanorama(): Promise<string | null>;
+  saveDefaultPanorama(id: string): Promise<void>;
 }
