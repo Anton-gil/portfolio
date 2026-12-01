@@ -25,6 +25,54 @@
       "hidden": false
     },
     {
+      "title": "Riddler's Escape",
+      "tagline": "A SQL challenge game that ran a live inter-college event with 65+ players at once.",
+      "description": "A serverless SQL and database challenge platform I built for a technical event I hosted at LICET. Players work through five Batman-villain themed rooms, each with its own 10-minute clock, and lose points for retries and hints.\n\nQueries run in the browser with sql.js, SQLite compiled to WebAssembly, so the server stays light. Cloudflare Workers and D1 handle the rest: procedural datasets, hidden probe checks on answers, server-enforced timing, tab-switch penalties, live scoring, audit trails and exports.",
+      "tags": ["SQL", "Cloudflare Workers", "D1", "WebAssembly"],
+      "year": 2026,
+      "link": null,
+      "repo": "https://github.com/Anton-gil/Riddler-s-escape",
+      "image": null,
+      "color": "#9B59B6",
+      "hidden": false
+    },
+    {
+      "title": "Autonomous Rover Decision-Making",
+      "tagline": "A Mars rover that decides on board whether a find is worth leaving its mission for.",
+      "description": "Built with my team for the IETE LICET HackOn (Inception '26), where we reached the finals. Mars is 3 to 22 minutes away by radio, so a rover can't wait for a person to approve every detour.\n\nThe rover drives to its assigned ArUco markers, spots unusual rocks with computer vision, and only leaves its route for a find if its battery keeps a 15% reserve. I worked on the decision logic for picking and responding to changing visual targets. It runs in a 3D Mars world built in Godot, with an Earth mission control dashboard that gets telemetry on a simulated signal delay.",
+      "tags": ["Computer vision", "Python", "YOLO", "Godot"],
+      "year": 2026,
+      "link": null,
+      "repo": "https://github.com/Anton-gil/autonomous-rover-decision-making",
+      "image": null,
+      "color": "#A0522D",
+      "hidden": false
+    },
+    {
+      "title": "DataForge: Sparse Activations in BDH",
+      "tagline": "An interactive lesson on why a BDH language model goes quiet on words it has already seen.",
+      "description": "Built with my team for DataForge 2026, IIT Kharagpur's hackathon, in the Pathway track. We reimplemented the BDH model and built a page around one finding: on the trained checkpoint, layer 2 uses 15.77% positive activations when a word first appears and 5.08% on repeats, a 3.10x drop with no activation budget.\n\nBDH and Transformer forward passes run live in the browser, backed by reproducible inference, checkpoints, numerical validation and activity analysis. Learners add repetitions, read the ratio, and test layer 0 and untrained weights as controls.",
+      "tags": ["ML research", "Interpretability", "Python", "JavaScript"],
+      "year": 2026,
+      "link": "https://jabssyyy.github.io/data-forge/",
+      "repo": "https://github.com/Anton-gil/data-forge",
+      "image": null,
+      "color": "#2A9DB8",
+      "hidden": false
+    },
+    {
+      "title": "Cobblemon Auto-Battle Mod",
+      "tagline": "A Minecraft mod that finds, fights and heals through Cobblemon battles on its own.",
+      "description": "An open-source, client-side Fabric mod for Minecraft 1.21.1 that automates battles with Battle Clone NPCs in Cobblemon. It finds the NPC, challenges it, picks moves, heals, and handles several battles in a row, with controls you set from in-game commands.\n\nUnder the hood it is a tick-driven state machine, and Mixin injection lets it send battle actions without the battle screen open.",
+      "tags": ["Java", "Fabric", "Mixin", "Minecraft"],
+      "year": 2026,
+      "link": null,
+      "repo": "https://github.com/Anton-gil/autobattle_mod_Minecraft_cobblemon",
+      "image": null,
+      "color": "#E3B505",
+      "hidden": false
+    },
+    {
       "title": "MGD Identifier",
       "tagline": "A CNN that detects Meibomian Gland Dysfunction from eye images.",
       "description": "A deep learning diagnostic tool that detects Meibomian Gland Dysfunction from ophthalmic images.\n\nIt was built in direct collaboration with Agarwal's Eye Hospitals on real clinical imaging data, and shown to be ready for use in a hospital research setting.",

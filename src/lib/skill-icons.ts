@@ -17,6 +17,7 @@ import {
   siShopify, siStripe, siUnrealengine, siGodotengine, siMacos, siApple, siVim, siNeovim, siGooglesheets, siJira,
   siTrello, siDiscord, siSocketdotio, siThreedotjs, siWebgl, siOpengl, siVulkan, siCmake, siBun, siDeno, siPnpm,
   siNpm, siYarn, siWebpack, siBabel, siEslint, siPrettier, siStorybook, siCypress, siMocha,
+  siFrappe, siGoogleappsscript, siCloudflareworkers,
 } from 'simple-icons';
 import type { SimpleIcon } from 'simple-icons';
 
@@ -36,6 +37,7 @@ const LOGOS: SimpleIcon[] = [
   siShopify, siStripe, siUnrealengine, siGodotengine, siMacos, siApple, siVim, siNeovim, siGooglesheets, siJira,
   siTrello, siDiscord, siSocketdotio, siThreedotjs, siWebgl, siOpengl, siVulkan, siCmake, siBun, siDeno, siPnpm,
   siNpm, siYarn, siWebpack, siBabel, siEslint, siPrettier, siStorybook, siCypress, siMocha,
+  siFrappe, siGoogleappsscript, siCloudflareworkers,
 ];
 
 /** Lower case, with spaces and punctuation gone, so "Scikit-learn", "scikit learn" and "sklearn" can meet. */
@@ -49,7 +51,8 @@ const ALIASES: Record<string, string> = {
   vue: 'vuedotjs', next: 'nextdotjs', threejs: 'threedotjs', 'c#': 'dotnet', csharp: 'dotnet', rails: 'rubyonrails',
   wandb: 'weightsandbiases', spark: 'apachespark', pyspark: 'apachespark', kafka: 'apachekafka', airflow: 'apacheairflow',
   cuda: 'nvidia', k8s: 'kubernetes', mongo: 'mongodb', tailwind: 'tailwindcss', springboot: 'springboot', gym: 'openaigym',
-  yolov8: 'yolo', godot: 'godotengine', unreal: 'unrealengine', claude: 'anthropic', tf: 'tensorflow', torch: 'pytorch',
+  yolov8: 'yolo', godot: 'godotengine', gymnasium: 'openaigym', cloudflared1: 'cloudflare', d1: 'cloudflare',
+  frappeframework: 'frappe', appsscript: 'googleappsscript', unreal: 'unrealengine', claude: 'anthropic', tf: 'tensorflow', torch: 'pytorch',
 };
 
 const byName = new Map<string, SimpleIcon>();
