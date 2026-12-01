@@ -1,0 +1,2 @@
+# PDFs can be plain ASCII inside, so Git might treat them as text and change their line endings, which breaks them.
+*.pdf binary

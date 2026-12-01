@@ -2,12 +2,12 @@
   "projects": [
     {
       "title": "ClaimSense.ai",
-      "tagline": "GenAI middleware that processes health insurance claims.",
-      "description": "Built for TN-IMPACT 2026, a state-level FinTech hackathon. It has five modules: DocTriage, a Policy Rules Engine, Clean Claim Guarantee, a Fraud Graph and Zero Wait Discharge.\n\nThe stack is React, FastAPI, the Gemini API, Tesseract OCR, PostgreSQL and Neo4j.",
-      "tags": ["GenAI", "FastAPI", "React", "Neo4j", "PostgreSQL"],
+      "tagline": "Catches avoidable health insurance claim rejections before a claim is submitted.",
+      "description": "Built by Team Seraphex, with Jabin Joseph M and Dev Arjun G, for TN-IMPACT 2026, a state-level FinTech and insurance hackathon at KIT Coimbatore. We showed a working MVP live.\n\nDocTriage reads claim documents through a four-tier extraction pipeline, from embedded text to Tesseract OCR to Gemini Vision for the hardest pages, and flags signs of document fraud. A Policy Rules Engine then checks the claim against the policy in plain Python. The LLM never decides coverage; it only writes a plain-English summary of the result. A final Clean Claim Guarantee step checks the codes and documents and packages the claim for submission.\n\nThe stack is React, FastAPI, the Gemini API, Tesseract and PostgreSQL.",
+      "tags": ["GenAI", "FastAPI", "React", "PostgreSQL", "OCR"],
       "year": 2026,
       "link": null,
-      "repo": null,
+      "repo": "https://github.com/Anton-gil/claimsense.ai",
       "image": null,
       "color": "#7F77DD",
       "hidden": false
@@ -15,8 +15,8 @@
     {
       "title": "BSF Larva Growth Optimizer",
       "tagline": "Reinforcement learning that tunes feed schedules for Black Soldier Fly larvae.",
-      "description": "A PPO agent trained with Stable-Baselines3 in a custom Gymnasium environment learns feed schedules that optimise larvae growth.\n\nA React and Vite dashboard shows the runs with Framer Motion visualisations. It is an active research project under the AI and DS department at LICET.",
-      "tags": ["Reinforcement learning", "Python", "React", "Vite"],
+      "description": "A PPO agent, trained with Stable-Baselines3 in a custom Gymnasium simulator, plans 16-day feeding batches for Black Soldier Fly larvae: how much to feed, the carbon to nitrogen mix, moisture and aeration.\n\nIn the simulator it used 31% less feed than a rule-based schedule, with 11.2 points lower mortality and 10.6% more biomass. A FastAPI backend and a React and Vite web app give farmers a daily check-in and an AI feeding schedule.\n\nBuilt with Dev Arjun G and Jabin Joseph M as a research project with the AI and DS department at LICET.",
+      "tags": ["Reinforcement learning", "Python", "FastAPI", "React"],
       "year": 2026,
       "link": "https://bsf-proteins.vercel.app",
       "repo": "https://github.com/Anton-gil/BSF-proteins",
@@ -55,7 +55,7 @@
       "tags": ["Machine learning", "AWS"],
       "year": 2025,
       "link": null,
-      "repo": "https://github.com/Anton-gil/anomaly-detection",
+      "repo": null,
       "image": null,
       "color": "#378ADD",
       "hidden": false
