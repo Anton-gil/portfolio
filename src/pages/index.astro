@@ -268,7 +268,8 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
         root.dataset.gfx = gfx === 'auto' ? (weak ? 'low' : 'high') : gfx === 'ultra' ? 'high' : gfx;
         root.dataset.motion = get('motion', 'on');
         root.dataset.pet = get('pet', 'on');
-        root.dataset.bg = get('bg', 'world') === 'panorama' ? 'panorama' : 'world';
+        // Panorama unless the visitor chose the world. Without script the painted world shows instead.
+        root.dataset.bg = get('bg', 'panorama') === 'world' ? 'world' : 'panorama';
       })();
     </script>
   </head>
@@ -359,8 +360,8 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
             </p>
             <p class="lead">{profile.intro}</p>
             <div class="actions">
-              <a class="btn primary" href="#projects" data-go="projects">See my work</a>
-              <a class="btn" href="#contact" data-go="contact">Get in touch</a>
+              <a class="btn primary" href="#projects" data-go="projects" data-track="hero:work">See my work</a>
+              <a class="btn" href="#contact" data-go="contact" data-track="hero:contact">Get in touch</a>
             </div>
             <p class="cue" aria-hidden="true"><i></i>Scroll</p>
           </div>
@@ -469,7 +470,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
                       {p.year && <li>{p.year}</li>}
                       {p.tags.slice(0, 3).map((tag) => <li>{tag}</li>)}
                     </ul>
-                    <a class="more-link card-link" href={`/projects/${p.slug}`}>
+                    <a class="more-link card-link" href={`/projects/${p.slug}`} data-track={`project:${p.slug}`}>
                       Details<span class="sr-only"> about {p.title}</span>
                     </a>
                   </article>
@@ -651,7 +652,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
                         }
                         {post.comments > 0 && <span>{post.comments} {post.comments === 1 ? 'comment' : 'comments'}</span>}
                       </span>
-                      <a class="li-open" href={post.url} target="_blank" rel="noopener noreferrer">View on LinkedIn</a>
+                      <a class="li-open" href={post.url} target="_blank" rel="noopener noreferrer" data-track="post:linkedin">View on LinkedIn</a>
                     </footer>
                   </article>
                 ))}
@@ -692,19 +693,19 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
                 I'm open to internships, research collaborations and hackathon teams. Email is the fastest way to reach me.
               </p>
               <div class="actions">
-                <a class="btn primary" href={`mailto:${profile.email}`} data-copy={profile.email} title="Copy email address">
+                <a class="btn primary" href={`mailto:${profile.email}`} data-copy={profile.email} data-track="contact:email" title="Copy email address">
                   <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" set:html={`<path d="${siGmail.path}"/>`} />
                   <span>{profile.email}</span>
                 </a>
               </div>
               <div class="actions">
-                <a class="btn" href={profile.cv} target="_blank" rel="noopener">View CV</a>
-                <a class="btn" href={profile.cv} download="Anton_Gilchrist_CV.pdf">Download CV</a>
+                <a class="btn" href={profile.cv} target="_blank" rel="noopener" data-track="cv:view">View CV</a>
+                <a class="btn" href={profile.cv} download="Anton_Gilchrist_CV.pdf" data-track="cv:download">Download CV</a>
               </div>
               <div class="actions socials">
                 {
                   socials.map((s) => (
-                    <a class="btn" href={s.href} target="_blank" rel="noopener noreferrer" style={`--brand:${s.color}`}>
+                    <a class="btn" href={s.href} target="_blank" rel="noopener noreferrer" style={`--brand:${s.color}`} data-track={`link:${s.label.toLowerCase()}`}>
                       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" set:html={s.icon} />
                       <span>{s.label}</span>
                     </a>
@@ -713,6 +714,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
               </div>
               <a class="top-link" href="#home" data-go="home">Back to top</a>
               <p class="pano-credit page-credit" data-pano-credit></p>
+              <p class="page-note">Visits are counted anonymously: rough location, device and the site you came from. No cookies, no IP addresses.</p>
             </div>
           </div>
         </section>

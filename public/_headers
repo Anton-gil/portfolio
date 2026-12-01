@@ -1,0 +1,10 @@
+# Panorama faces and photos rarely change, so browsers keep them for a week instead of re-checking on every visit.
+# The build adds its own long-lived rule for /_astro/* to this file.
+/panoramas/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/avatar.jpg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/anton.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

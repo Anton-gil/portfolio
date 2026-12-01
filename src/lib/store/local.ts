@@ -2,7 +2,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { Post, Project, ProjectInput, SkillGroup, Store, Token } from '../types';
+import type { Post, Project, ProjectInput, SkillGroup, Store, Token, Visit } from '../types';
 import { uniqueSlug } from '../validate';
 
 interface Db {
@@ -11,6 +11,7 @@ interface Db {
   tokens: Token[];
   skills?: SkillGroup[];
   panorama?: string;
+  visits?: Visit[];
 }
 
 const DIR = path.resolve(process.cwd(), 'data');
@@ -180,5 +181,25 @@ export function localStore(): Store {
       mutate((db) => {
         db.panorama = id;
       }),
+
+    recordVisit: (visit) =>
+      mutate((db) => {
+        db.visits ??= [];
+        if (!db.visits.some((v) => v.id === visit.id)) db.visits.push(visit);
+      }),
+
+    updateVisit: (id, progress) =>
+      mutate((db) => {
+        const found = db.visits?.find((v) => v.id === id);
+        if (found) Object.assign(found, progress, { updated_at: new Date().toISOString() });
+      }),
+
+    listVisits: (since, limit) =>
+      view((db) =>
+        (db.visits ?? [])
+          .filter((v) => v.started_at >= since)
+          .sort((a, b) => b.started_at.localeCompare(a.started_at))
+          .slice(0, limit),
+      ),
   };
 }

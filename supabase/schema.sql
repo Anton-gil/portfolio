@@ -55,10 +55,35 @@ create table if not exists settings (
   updated_at timestamptz not null default now()
 );
 
+-- Page views for the editor's Visitors tab. Place and network come from Cloudflare; no IP addresses are kept.
+create table if not exists visits (
+  id uuid primary key,
+  visitor text not null,
+  started_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  path text not null,
+  referrer text,
+  campaign text,
+  country text,
+  region text,
+  city text,
+  org text,
+  device text,
+  browser text,
+  os text,
+  screen text,
+  lang text,
+  seconds int not null default 0,
+  sections text[] not null default '{}',
+  events text[] not null default '{}'
+);
+create index if not exists visits_started_at on visits (started_at desc);
+
 alter table projects enable row level security;
 alter table posts enable row level security;
 alter table tokens enable row level security;
 alter table settings enable row level security;
+alter table visits enable row level security;
 
 -- Public bucket for project images.
 insert into storage.buckets (id, name, public)

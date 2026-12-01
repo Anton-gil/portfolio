@@ -658,6 +658,14 @@ img.banner { image-rendering: auto; background: linear-gradient(110deg, #141826 
 #viewer-count { margin-right: auto; color: #262626; font: 600 16px var(--font-d); }
 
 .rail-ui { display: flex; align-items: center; gap: 12px; padding: 0 var(--gut); }
+/* In a tall row, the middle band still slides it sideways; the cursor says so. */
+.rail-track.slide-zone { cursor: ew-resize; }
+.rail-hint {
+  width: fit-content; max-width: calc(100% - 2 * var(--gut)); margin: 10px var(--gut) 0; padding: 6px 12px;
+  background: rgba(14, 17, 28, 0.9); color: #eef0f7; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 6px;
+  font: 600 13px var(--font-d); animation: fadein 0.3s ease-out;
+}
+.rail-hint[hidden] { display: none; }
 .rail-ui svg { width: 12px; height: 16px; fill: currentColor; }
 .flipx { transform: scaleX(-1); }
 .rail-bar { flex: 1; height: 8px; overflow: hidden; background: rgba(255, 255, 255, 0.16); border: 2px solid #06070c; }
@@ -900,3 +908,4 @@ html:not(.ready) #pet, [data-pet='off'] #pet { display: none; }
 .pano-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .page-credit { margin-top: 10px; color: var(--muted); }
 .page-credit:empty, .pano-credit:empty { display: none; }
+.page-note { margin: 6px 0 0; color: var(--muted); font-size: 12px; }

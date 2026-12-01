@@ -1,7 +1,7 @@
 // Supabase store. Talks to PostgREST and Storage directly with the service role key,
 // so the key must only ever be set on the server.
 import { randomUUID } from 'node:crypto';
-import type { Post, Project, SkillGroup, Store, Token } from '../types';
+import type { Post, Project, SkillGroup, Store, Token, Visit } from '../types';
 import { uniqueSlug } from '../validate';
 
 export function supabaseStore(url: string, key: string, bucket: string): Store {
@@ -115,5 +115,17 @@ export function supabaseStore(url: string, key: string, bucket: string): Store {
     async saveDefaultPanorama(id) {
       await rest('settings', 'POST', { key: 'panorama', value: { default: id }, updated_at: new Date().toISOString() }, 'resolution=merge-duplicates');
     },
+
+    async recordVisit(visit) {
+      await rest('visits', 'POST', visit, 'resolution=ignore-duplicates');
+    },
+
+    async updateVisit(id, progress) {
+      // Only page views from the last day can still be updated, so an old id can't rewrite history.
+      const since = new Date(Date.now() - 864e5).toISOString();
+      await rest(`visits?id=eq.${q(id)}&started_at=gte.${q(since)}`, 'PATCH', { ...progress, updated_at: new Date().toISOString() });
+    },
+
+    listVisits: (since, limit) => rest<Visit[]>(`visits?select=*&started_at=gte.${q(since)}&order=started_at.desc&limit=${limit}`),
   };
 }

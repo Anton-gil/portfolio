@@ -120,12 +120,12 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
         (project.link || project.repo) && (
           <div class="actions">
             {project.link && (
-              <a class="btn primary" href={project.link} target="_blank" rel="noopener noreferrer">
+              <a class="btn primary" href={project.link} target="_blank" rel="noopener noreferrer" data-track={`project-live:${project.slug}`}>
                 Open project
               </a>
             )}
             {project.repo && (
-              <a class="btn" href={project.repo} target="_blank" rel="noopener noreferrer">
+              <a class="btn" href={project.repo} target="_blank" rel="noopener noreferrer" data-track={`project-code:${project.slug}`}>
                 View code
               </a>
             )}
@@ -153,5 +153,11 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
     }
 
     <footer class="pj-ground" aria-hidden="true"></footer>
+
+    <script>
+      import { startTracking } from '../../scripts/track';
+
+      startTracking();
+    </script>
   </body>
 </html>

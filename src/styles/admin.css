@@ -257,6 +257,123 @@ pre {
   color: var(--danger);
 }
 
+/* Visitors: headline numbers, a bar per day, top lists, then each visit. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.stat {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--tile);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+}
+
+.stat b {
+  font: 600 26px var(--font-d);
+}
+
+.stat span {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.stat em {
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.days {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 90px;
+  margin: 14px 0;
+  padding: 6px;
+  background: var(--tile);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+}
+
+.days i {
+  flex: 1;
+  min-height: 2px;
+  height: var(--h);
+  background: var(--accent);
+  border-radius: 2px 2px 0 0;
+}
+
+.tops {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.top h3,
+.sub {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.sub {
+  margin-top: 18px;
+}
+
+.top ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.top li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 8px;
+  font-size: 14px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) var(--w, 0%), transparent var(--w, 0%));
+}
+
+.top li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visit .info span {
+  color: var(--ink);
+}
+
+.visit .info span + span {
+  color: var(--muted);
+}
+
+.visit .again {
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 2px solid var(--accent);
+  border-radius: 5px;
+  color: var(--accent);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
 .pano-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

@@ -28,6 +28,7 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 
       <nav class="tabs" aria-label="Editor sections">
         <button class="btn" type="button" data-tab="projects" aria-current="true">Projects</button>
+        <button class="btn" type="button" data-tab="visitors" aria-current="false">Visitors</button>
         <button class="btn" type="button" data-tab="skills" aria-current="false">Skills</button>
         <button class="btn" type="button" data-tab="posts" aria-current="false">Posts</button>
         <button class="btn" type="button" data-tab="background" aria-current="false">Background</button>
@@ -42,6 +43,28 @@ Astro.response.headers.set('Cache-Control', 'no-store');
           </div>
           <p class="hint">The order here is the order on the site. Changes can take a minute to appear once deployed.</p>
           <ul class="list" id="projects"></ul>
+        </section>
+
+        <section class="box" id="tab-visitors" hidden>
+          <div class="row">
+            <h2>Visitors</h2>
+            <div class="acts" role="group" aria-label="Time range">
+              <button class="btn small" type="button" data-days="7" aria-pressed="false">7 days</button>
+              <button class="btn small" type="button" data-days="30" aria-pressed="true">30 days</button>
+              <button class="btn small" type="button" data-days="90" aria-pressed="false">90 days</button>
+            </div>
+          </div>
+          <p class="hint">
+            Counted anonymously. Place and network come from Cloudflare when the page loads; no IP addresses are kept. The
+            network is whoever runs the internet connection, so a company or college shows up when someone visits from its
+            office. Your own visits from a browser signed in here aren't counted.
+          </p>
+          <p class="state" id="visits-state" role="status"></p>
+          <div class="stats" id="visit-stats"></div>
+          <div class="days" id="visit-days" role="img"></div>
+          <div class="tops" id="visit-tops"></div>
+          <h3 class="sub">Latest visits</h3>
+          <ul class="list" id="visit-list"></ul>
         </section>
 
         <section class="box" id="tab-skills" hidden>
@@ -84,8 +107,8 @@ Astro.response.headers.set('Cache-Control', 'no-store');
             <button class="btn primary" id="save-panorama" type="button" disabled>Save default</button>
           </div>
           <p class="hint">
-            Visitors can switch the background from the world to a panorama in Settings. This is the panorama they see first;
-            they can still pick any other one. The world stays the normal background.
+            The site opens on this panorama. Visitors can pick any other one in Settings, or switch the background back to
+            the world.
           </p>
           <p class="state" id="panorama-state" role="status"></p>
           <div class="pano-grid" role="radiogroup" aria-label="Default panorama">

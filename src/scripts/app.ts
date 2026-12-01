@@ -5,6 +5,7 @@ import { initParticles, type Weather } from './particles';
 import { initPet } from './pet';
 import { click, pop, setSound, tick } from './sound';
 import { buildTextures } from './textures';
+import { startTracking } from './track';
 import type { PanoramaView } from './panorama';
 import { initWorld } from './world';
 
@@ -70,6 +71,8 @@ const saved = {
     }
   },
 };
+
+const tracker = startTracking();
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => reducedMotion.matches || root.dataset.motion === 'off';
@@ -172,12 +175,15 @@ const settings: Record<string, (value: string) => void> = {
     if (panoramaById(value)) panoramaScene = value;
   },
 };
-// The world stays the normal background. Until a visitor picks a panorama, they get the editor's default.
-const defaults: Record<string, string> = { gfx: 'auto', motion: 'on', sky: 'dusk', pet: 'on', sound: 'on', bg: 'world', pano: panoramaScene };
+// The panorama is the normal background. Until a visitor picks one, they get the editor's default.
+const defaults: Record<string, string> = { gfx: 'auto', motion: 'on', sky: 'dusk', pet: 'on', sound: 'on', bg: 'panorama', pano: panoramaScene };
 
 function applySetting(name: string, value: string, remember = true) {
   if (!settings[name]) return;
-  if (remember) saved.set(name, value);
+  if (remember) {
+    saved.set(name, value);
+    tracker.event(`setting:${name}-${value}`);
+  }
   settings[name](value);
   syncEffects();
   for (const input of $$<HTMLInputElement>(`#settings input[name="${name}"]`)) input.checked = input.value === value;
@@ -235,6 +241,7 @@ function enter(index: number) {
   const section = sections[index];
   for (const node of nodes) node.setAttribute('aria-current', String(node.dataset.go === section.id));
   root.dataset.biome = section.id;
+  tracker.section(section.id);
   const dark = Number(section.dataset.dark);
   darkness.style.opacity = String(dark);
   pet.light(dark >= 0.3);
@@ -292,6 +299,17 @@ for (const node of $$('[data-reveal]')) reveal.observe(node);
 
 // ---------------------------------------------------------------- sideways rows
 
+// When the page was last wheel-scrolled outside any row. A scroll that started on the page and drifts
+// over a row keeps scrolling the page instead of being caught by the row.
+let pageWheelAt = -1e9;
+addEventListener(
+  'wheel',
+  (event) => {
+    if (!(event.target as Element).closest?.('.rail-track')) pageWheelAt = event.timeStamp;
+  },
+  { passive: true },
+);
+
 for (const rail of $$('[data-rail]')) {
   const track = $$('.rail-track', rail)[0];
   const fill = $$('.rail-bar i', rail)[0];
@@ -325,7 +343,32 @@ for (const rail of $$('[data-rail]')) {
   $$('[data-prev]', rail)[0]?.addEventListener('click', () => step(-1));
   $$('[data-next]', rail)[0]?.addEventListener('click', () => step(1));
 
-  // A mouse wheel over the row scrolls it sideways until it reaches an end, then the page carries on down.
+  // A mouse wheel over a short row scrolls it sideways until it reaches an end, then the page carries on down.
+  // A tall row (like the posts) would trap people, so there only the first gesture slides it; after that,
+  // only scrolling over the middle band of the cards slides it, and anywhere else scrolls the page.
+  const hint = $$('.rail-hint', rail)[0];
+  let gestures = 0;
+  let lastWheel = -1e9;
+  let sideways = true;
+  let hinted = false;
+  const tall = () => track.getBoundingClientRect().height > innerHeight * 0.55;
+  const inBand = (y: number) => {
+    const r = track.getBoundingClientRect();
+    const top = Math.max(r.top, 0);
+    const bottom = Math.min(r.bottom, innerHeight);
+    return Math.abs(y - (top + bottom) / 2) <= Math.max(80, (bottom - top) * 0.2);
+  };
+  const showHint = () => {
+    if (hinted || !hint) return;
+    hinted = true;
+    hint.hidden = false;
+    setTimeout(() => (hint.hidden = true), 7000);
+  };
+  track.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'mouse') track.classList.toggle('slide-zone', gestures > 0 && tall() && inBand(event.clientY));
+  });
+  track.addEventListener('pointerleave', () => track.classList.remove('slide-zone'));
+
   let wheelGoal = -1;
   let wheelRaf = 0;
   let wheelFrames = 0;
@@ -348,6 +391,17 @@ for (const rail of $$('[data-rail]')) {
       if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
       const room = track.scrollWidth - track.clientWidth;
       if (room <= 0) return;
+      // Decide once per gesture (a pause of a third of a second starts a new one), so a swipe never changes direction halfway.
+      if (event.timeStamp - lastWheel > 350) {
+        if (event.timeStamp - pageWheelAt < 350) sideways = false;
+        else {
+          gestures++;
+          sideways = !tall() || gestures === 1 || inBand(event.clientY);
+          if (tall() && gestures === 1) showHint();
+        }
+      }
+      lastWheel = event.timeStamp;
+      if (!sideways) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? track.clientWidth : 1;
       const delta = event.deltaY * unit;
       const from = wheelGoal < 0 ? track.scrollLeft : wheelGoal;
@@ -542,6 +596,7 @@ document.addEventListener('click', (event) => {
     $<HTMLAnchorElement>('#viewer-link').href = post.querySelector<HTMLAnchorElement>('.li-open')!.href;
     showPhoto(Number(photo.dataset.photo));
     openOnly(viewer);
+    tracker.event('post:photos');
     return;
   }
   const step = target.closest<HTMLElement>('[data-step]');

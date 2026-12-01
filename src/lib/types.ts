@@ -44,6 +44,39 @@ export interface Post {
 
 export type PostInput = Pick<Post, 'url' | 'text' | 'images' | 'likes' | 'comments' | 'shared' | 'posted_at'>;
 
+/**
+ * One page view, for the editor's Visitors tab. Place and network come from Cloudflare at the time of the visit;
+ * the IP address itself is never stored. `visitor` is a random id kept in the visitor's browser.
+ */
+export interface Visit {
+  id: string;
+  visitor: string;
+  started_at: string;
+  updated_at: string;
+  path: string;
+  /** The site they came from, host only, or null for a direct visit. */
+  referrer: string | null;
+  /** utm_source from the link they followed, if any. */
+  campaign: string | null;
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  /** Who runs the network they were on, like a company, a college or a mobile carrier. */
+  org: string | null;
+  device: string | null;
+  browser: string | null;
+  os: string | null;
+  screen: string | null;
+  lang: string | null;
+  seconds: number;
+  /** Sections of the home page they reached, in order. */
+  sections: string[];
+  /** What they opened or clicked, like "cv:view" or "project:claimsense-ai". */
+  events: string[];
+}
+
+export type VisitProgress = Pick<Visit, 'seconds' | 'sections' | 'events'>;
+
 /** A group of skills in the inventory, like "Languages". Its colour tints the slots and the filter button. */
 export interface SkillGroup {
   group: string;
@@ -82,4 +115,10 @@ export interface Store {
   /** The panorama a visitor sees first when they switch the background to Panorama, set in the editor. */
   getDefaultPanorama(): Promise<string | null>;
   saveDefaultPanorama(id: string): Promise<void>;
+  /** Saves a new page view. A repeat of the same id is ignored. */
+  recordVisit(visit: Visit): Promise<void>;
+  /** Updates how long a page view lasted and what happened during it. */
+  updateVisit(id: string, progress: VisitProgress): Promise<void>;
+  /** Page views since the given time, newest first. */
+  listVisits(since: string, limit: number): Promise<Visit[]>;
 }
