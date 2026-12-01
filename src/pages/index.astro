@@ -17,7 +17,7 @@ import type { Post, Project } from '../lib/types';
 let projects: Project[] = [];
 let posts: Post[] = [];
 try {
-  const [allProjects, latestPosts] = await Promise.all([store().listProjects(), store().listPosts(12)]);
+  const [allProjects, latestPosts] = await Promise.all([store().listProjects(), store().listPosts(50)]);
   projects = allProjects.filter((p) => !p.hidden);
   posts = latestPosts;
 } catch (err) {
