@@ -69,6 +69,13 @@ export function parseProject(body: Body, partial: boolean): Partial<ProjectInput
   return out;
 }
 
+function count(value: unknown, field: string): number {
+  if (value == null || value === '') return 0;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0) throw new Invalid(`${field} must be a whole number`);
+  return n;
+}
+
 export function parsePost(body: Body): PostInput {
   let postedAt = new Date();
   if (body.posted_at != null && body.posted_at !== '') {
@@ -77,10 +84,24 @@ export function parsePost(body: Body): PostInput {
   }
   const url = link(body.url, 'url');
   if (!url) throw new Invalid('url is required');
+  const images = body.images == null ? [] : body.images;
+  if (!Array.isArray(images)) throw new Invalid('images must be a list');
+  if (images.length > 20) throw new Invalid('Use 20 images or fewer');
+  let shared: PostInput['shared'] = null;
+  if (body.shared != null) {
+    if (typeof body.shared !== 'object' || Array.isArray(body.shared)) throw new Invalid('shared must be an object');
+    const s = body.shared as Body;
+    shared = { author: text(s.author, 'shared author', 120, true), text: text(s.text, 'shared text', 3000) };
+  }
+  const words = text(body.text, 'text', 3000);
+  if (!words && !images.length) throw new Invalid('A post needs text or images');
   return {
     url,
-    text: text(body.text, 'text', 3000, true),
-    image: link(body.image, 'image', true),
+    text: words,
+    images: images.map((src) => link(src, 'image', true)).filter((src): src is string => !!src),
+    likes: count(body.likes, 'likes'),
+    comments: count(body.comments, 'comments'),
+    shared,
     posted_at: postedAt.toISOString(),
   };
 }

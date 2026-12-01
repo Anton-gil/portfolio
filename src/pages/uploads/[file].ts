@@ -5,7 +5,7 @@ import type { APIRoute } from 'astro';
 const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', avif: 'image/avif' };
 
 export const GET: APIRoute = async ({ params }) => {
-  const match = /^[0-9a-f-]{36}\.(png|jpg|webp|avif)$/.exec(params.file ?? '');
+  const match = /^(?:[0-9a-f-]{36}|li-[0-9a-f]{24})\.(png|jpg|webp|avif)$/.exec(params.file ?? '');
   if (!match || process.env.SUPABASE_URL) return new Response('Not found', { status: 404 });
   try {
     // Loaded only here, because Cloudflare's servers have no disk.

@@ -20,6 +20,9 @@ interface Post {
   id: string;
   url: string;
   text: string;
+  images: string[];
+  likes: number;
+  comments: number;
   posted_at: string;
 }
 
@@ -233,36 +236,71 @@ fileInput.addEventListener('change', async () => {
 
 // Posts
 const postForm = $<HTMLFormElement>('#post-form');
+const postState = $('#post-state');
+let postUrls: string[] = [];
 
 async function loadPosts() {
   const { posts } = await api<{ posts: Post[] }>('/api/posts?limit=50');
+  postUrls = posts.map((post) => post.url);
   const list = $('#posts');
   if (!posts.length) {
-    list.replaceChildren(el('li', { class: 'empty' }, 'No posts yet. They appear here when your automation sends one.'));
+    list.replaceChildren(el('li', { class: 'empty' }, 'No posts yet. Paste a LinkedIn post link above to add one.'));
     return;
   }
   list.replaceChildren(
     ...posts.map((post) => {
       const text = post.text.length > 140 ? `${post.text.slice(0, 140)}…` : post.text;
       const link = el('a', { href: post.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open post');
-      const info = el('div', { class: 'info' }, el('strong', {}, day(post.posted_at)), el('span', {}, text), link);
+      const photos = post.images.length === 1 ? '1 photo' : `${post.images.length} photos`;
+      const counts = el('em', {}, `${photos} · ${post.likes} reactions · ${post.comments} comments`);
+      const info = el('div', { class: 'info' }, el('strong', {}, day(post.posted_at)), el('span', {}, text || '(photos only)'), counts, link);
+      const thumb = post.images[0] ? el('img', { class: 'thumb', src: post.images[0], alt: '' }) : el('span', { class: 'thumb' });
       const remove = button('Delete', async () => {
         if (!confirm("Delete this post from the site? This can't be undone.")) return;
         if (await attempt(() => api(`/api/posts/${post.id}`, 'DELETE'), 'Post deleted')) await loadPosts();
       });
-      return el('li', { class: 'item' }, info, el('div', { class: 'acts' }, remove));
+      return el('li', { class: 'item' }, thumb, info, el('div', { class: 'acts' }, remove));
     }),
   );
 }
 
+/** Imports links one at a time, so a slow or failing post doesn't hold up the rest. Returns the ones that failed. */
+async function importPosts(urls: string[], verb: string): Promise<string[]> {
+  const buttons = [...postForm.querySelectorAll('button')];
+  buttons.forEach((b) => (b.disabled = true));
+  const failed: string[] = [];
+  const reasons: string[] = [];
+  for (const [i, url] of urls.entries()) {
+    postState.textContent = `${verb} ${i + 1} of ${urls.length}…`;
+    try {
+      await api('/api/posts/import', 'POST', { url });
+    } catch (err) {
+      failed.push(url);
+      reasons.push(`${url}\n${(err as Error).message}`);
+    }
+  }
+  buttons.forEach((b) => (b.disabled = false));
+  const done = urls.length - failed.length;
+  postState.classList.toggle('dirty', failed.length > 0);
+  postState.textContent = failed.length
+    ? `${done} of ${urls.length} worked. These didn't:\n\n${reasons.join('\n\n')}`
+    : `Done: ${done} ${done === 1 ? 'post' : 'posts'}.`;
+  await loadPosts();
+  return failed;
+}
+
 postForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const values = new FormData(postForm);
-  const body = { url: values.get('url'), text: values.get('text'), posted_at: values.get('posted_at') || null };
-  if (await attempt(() => api('/api/posts', 'POST', body), 'Post added')) {
-    postForm.reset();
-    await loadPosts();
-  }
+  const field = postForm.elements.namedItem('urls') as HTMLTextAreaElement;
+  const urls = [...new Set(field.value.split(/\s+/).filter((word) => /^https?:\/\//.test(word)))];
+  if (!urls.length) return toast('Paste at least one link', true);
+  const failed = await importPosts(urls, 'Importing');
+  // Leave only the links that failed, so they can be fixed and tried again.
+  field.value = failed.join('\n');
+});
+
+$('#refresh-posts').addEventListener('click', () => {
+  if (postUrls.length) void importPosts(postUrls, 'Refreshing');
 });
 
 // Skills
@@ -476,11 +514,17 @@ $('#copy-token').addEventListener('click', async () => {
 });
 
 const site = location.origin;
-$('#api-ref').textContent = `# Add a post (or update the one with the same url)
+$('#api-ref').textContent = `# Import a public LinkedIn post: text, photos, date, likes and comments (or refresh it)
+curl -X POST ${site}/api/posts/import \\
+  -H "Authorization: Bearer YOUR_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"url":"https://www.linkedin.com/posts/..."}'
+
+# Or add a post by hand (or update the one with the same url)
 curl -X POST ${site}/api/posts \\
   -H "Authorization: Bearer YOUR_TOKEN" \\
   -H "Content-Type: application/json" \\
-  -d '{"url":"https://www.linkedin.com/posts/...","text":"Post text","posted_at":"2026-11-15"}'
+  -d '{"url":"https://www.linkedin.com/posts/...","text":"Post text","images":[],"posted_at":"2026-11-15"}'
 
 # Add a project
 curl -X POST ${site}/api/projects \\

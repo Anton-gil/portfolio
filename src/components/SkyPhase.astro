@@ -1,0 +1,18 @@
+---
+// Goes in <head>. Sets the sky to the visitor's saved Sky setting from the main page before anything paints.
+---
+
+<script is:inline>
+  (function () {
+    var sky = 'dusk';
+    try {
+      sky = localStorage.getItem('sky') || 'dusk';
+    } catch (e) {}
+    if (sky === 'auto') {
+      var now = new Date();
+      var hour = (now.getUTCHours() + 5.5 + now.getUTCMinutes() / 60) % 24;
+      sky = hour < 5 ? 'night' : hour < 7 ? 'dawn' : hour < 17.5 ? 'day' : hour < 19 ? 'dusk' : 'night';
+    }
+    document.documentElement.dataset.phase = sky;
+  })();
+</script>

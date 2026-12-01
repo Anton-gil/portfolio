@@ -61,12 +61,17 @@ Astro.response.headers.set('Cache-Control', 'no-store');
 
         <section class="box" id="tab-posts" hidden>
           <h2>Posts</h2>
-          <p class="hint">Your LinkedIn automation adds these through the API. You can also add or remove one by hand.</p>
+          <p class="hint">
+            Paste links to your LinkedIn posts, one per line. The site copies each post's text, photos, date, likes and comments.
+            Posts have to be public (visible to Anyone). Refresh all updates the like and comment counts.
+          </p>
           <form class="form" id="post-form">
-            <label>Post link <input name="url" type="url" required placeholder="https://www.linkedin.com/posts/your-post" /></label>
-            <label>Text <textarea name="text" rows="4" required maxlength="3000"></textarea></label>
-            <label>Posted on <input name="posted_at" type="date" /></label>
-            <div class="actions"><button class="btn primary" type="submit">Add post</button></div>
+            <label>Post links <textarea name="urls" rows="4" required placeholder="https://www.linkedin.com/posts/your-post"></textarea></label>
+            <div class="actions">
+              <button class="btn primary" type="submit">Import</button>
+              <button class="btn" type="button" id="refresh-posts">Refresh all</button>
+            </div>
+            <p class="state" id="post-state" role="status"></p>
           </form>
           <ul class="list" id="posts"></ul>
         </section>

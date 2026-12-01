@@ -3,20 +3,13 @@
 import '@fontsource-variable/pixelify-sans';
 import '../styles/base.css';
 import '../styles/project.css';
+import Scenery from '../components/Scenery.astro';
+import SkyPhase from '../components/SkyPhase.astro';
 import { profile } from '../data/profile';
 
 Astro.response.headers.set('Cache-Control', 'no-store');
 
 const title = `Page not found · ${profile.name}`;
-
-// The same dirt-and-stone ground strip used on project pages.
-const columns = 48;
-const ground = Array.from({ length: columns }, (_, x) => [
-  x % 3 ? '#5fae3c' : '#6cbf45',
-  (x + 1) % 2 ? '#7a4c2c' : '#8b5a36',
-  x % 4 ? '#6e4630' : '#7d7d7d',
-  x % 5 ? '#5f5f66' : '#6b6b72',
-]);
 ---
 
 <!doctype html>
@@ -28,14 +21,10 @@ const ground = Array.from({ length: columns }, (_, x) => [
     <meta name="robots" content="noindex, follow" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="192x192" />
+    <SkyPhase />
   </head>
   <body class="pj" style="--acc:#ff6a3d">
-    <div class="pj-sky" aria-hidden="true">
-      <i class="pj-sun"></i>
-      <i class="pj-cloud" style="--x:8%;--y:16%;--w:170px"></i>
-      <i class="pj-cloud" style="--x:64%;--y:9%;--w:120px;--d:-14s"></i>
-      <i class="pj-cloud" style="--x:40%;--y:28%;--w:90px;--d:-30s"></i>
-    </div>
+    <Scenery />
 
     <header class="pj-top">
       <a class="btn small" href="/">
@@ -66,8 +55,6 @@ const ground = Array.from({ length: columns }, (_, x) => [
       </div>
     </main>
 
-    <footer class="pj-ground" aria-hidden="true">
-      {ground.map((col) => <div>{col.map((c) => <i style={`background:${c}`} />)}</div>)}
-    </footer>
+    <footer class="pj-ground" aria-hidden="true"></footer>
   </body>
 </html>

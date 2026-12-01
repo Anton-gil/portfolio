@@ -257,6 +257,21 @@ pre {
   color: var(--danger);
 }
 
+#post-state {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.item .thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  background: var(--line);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+}
+
 .groups {
   display: grid;
   gap: 12px;

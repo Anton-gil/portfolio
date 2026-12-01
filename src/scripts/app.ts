@@ -402,7 +402,8 @@ if (typed && !calm()) {
 
 const palette = $<HTMLDialogElement>('#palette');
 const settingsDialog = $<HTMLDialogElement>('#settings');
-const dialogs = [palette, settingsDialog];
+const viewer = $<HTMLDialogElement>('#viewer');
+const dialogs = [palette, settingsDialog, viewer];
 
 function openOnly(dialog: HTMLDialogElement) {
   for (const other of dialogs) if (other !== dialog && other.open) other.close();
@@ -454,6 +455,48 @@ for (const dialog of dialogs) {
 }
 
 $('#open-settings').addEventListener('click', () => openOnly(settingsDialog));
+
+// ---------------------------------------------------------------- posts
+
+const viewerImg = $<HTMLImageElement>('#viewer-img');
+let photos: string[] = [];
+let photoAt = 0;
+
+function showPhoto(index: number) {
+  photoAt = (index + photos.length) % photos.length;
+  viewerImg.src = photos[photoAt];
+  $('#viewer-count').textContent = photos.length > 1 ? `${photoAt + 1} / ${photos.length}` : '';
+  viewer.classList.toggle('single', photos.length < 2);
+}
+
+document.addEventListener('click', (event) => {
+  const target = event.target as Element;
+  const photo = target.closest<HTMLElement>('[data-photo]');
+  const post = target.closest<HTMLElement>('.li-post');
+  if (photo && post) {
+    // Every photo in the post, including the ones folded behind "+3".
+    photos = $$<HTMLImageElement>('.li-photo img', post).map((img) => img.src);
+    $<HTMLAnchorElement>('#viewer-link').href = post.querySelector<HTMLAnchorElement>('.li-open')!.href;
+    showPhoto(Number(photo.dataset.photo));
+    openOnly(viewer);
+    return;
+  }
+  const step = target.closest<HTMLElement>('[data-step]');
+  if (step && viewer.open) return void showPhoto(photoAt + Number(step.dataset.step));
+  const unfold = target.closest<HTMLElement>('.li-unfold');
+  if (unfold && post) {
+    const open = post.classList.toggle('unfolded');
+    unfold.textContent = open ? 'see less' : '…see more';
+    unfold.setAttribute('aria-expanded', String(open));
+  }
+});
+
+viewer.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    showPhoto(photoAt + (event.key === 'ArrowLeft' ? -1 : 1));
+  }
+});
 
 // ---------------------------------------------------------------- command menu
 

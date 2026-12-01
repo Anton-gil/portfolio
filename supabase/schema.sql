@@ -22,11 +22,22 @@ create table if not exists projects (
 create table if not exists posts (
   id uuid primary key,
   url text not null unique,
-  text text not null,
-  image text,
+  text text not null default '',
+  images text[] not null default '{}',
+  likes int not null default 0,
+  comments int not null default 0,
+  shared jsonb,
   posted_at timestamptz not null default now(),
   created_at timestamptz not null default now()
 );
+
+-- Brings a posts table made by an older version of this file up to date. Safe to run again.
+alter table posts add column if not exists images text[] not null default '{}';
+alter table posts add column if not exists likes int not null default 0;
+alter table posts add column if not exists comments int not null default 0;
+alter table posts add column if not exists shared jsonb;
+alter table posts alter column text set default '';
+alter table posts drop column if exists image;
 
 create table if not exists tokens (
   id uuid primary key,

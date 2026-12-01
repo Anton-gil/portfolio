@@ -11,12 +11,13 @@ import { banner, rng } from '../lib/banner';
 import { skillIcon } from '../lib/skill-icons';
 import { loadSkills } from '../lib/skills';
 import { store } from '../lib/store';
+import { svgUrl, terrain } from '../lib/terrain';
 import type { Post, Project } from '../lib/types';
 
 let projects: Project[] = [];
 let posts: Post[] = [];
 try {
-  const [allProjects, latestPosts] = await Promise.all([store().listProjects(), store().listPosts(8)]);
+  const [allProjects, latestPosts] = await Promise.all([store().listProjects(), store().listPosts(12)]);
   projects = allProjects.filter((p) => !p.hidden);
   posts = latestPosts;
 } catch (err) {
@@ -50,27 +51,7 @@ const layer = (i: number) => ({
 });
 const label = (i: number) => String(i).padStart(2, '0');
 
-// ---- Scenery. Terrain outlines are generated here and used as CSS masks, so every edge is made of whole blocks.
-const svgUrl = (w: number, h: number, d: string) =>
-  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${h}' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
-
-/** A strip of ground `cols` blocks wide whose surface wanders between 1 and `max` blocks high. It repeats seamlessly. */
-function terrain(seed: number, max: number, cols = 24) {
-  const r = rng(seed);
-  const hs: number[] = [];
-  let h = 1 + Math.floor(r() * max);
-  for (let i = 0; i < cols; i++) {
-    const roll = r();
-    if (roll < 0.28) h--;
-    else if (roll > 0.72) h++;
-    h = Math.max(1, Math.min(max, h));
-    hs.push(h);
-  }
-  hs[cols - 1] = hs[0];
-  const edge = `M0 ${max}` + hs.map((height, i) => `V${max - height}H${i + 1}`).join('') + `V${max}Z`;
-  const cap = hs.map((height, i) => `M${i} ${max - height}h1v1h-1z`).join('');
-  return { hs, max, style: `--m:${svgUrl(cols, max, edge)};--c:${svgUrl(cols, max, cap)};--mh:${max}` };
-}
+// ---- Scenery. Terrain outlines are CSS masks, so every edge is made of whole blocks.
 
 /** The mountain the page starts on: a stepped peak with snow on its upper blocks. */
 function peak(cols = 22, rows = 14) {
@@ -135,6 +116,24 @@ const socials = [
 
 const date = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+
+// ---- Posts, laid out like LinkedIn's own: who, when, the text, the photos, then reactions.
+const headline = `${profile.roles[0][0].toUpperCase()}${profile.roles[0].slice(1)} · ${profile.location.split(',')[0]}`;
+/** How long ago, the way LinkedIn writes it: 5h, 3d, 2w, 4mo, 1y. */
+function ago(iso: string) {
+  const hours = (Date.now() - new Date(iso).getTime()) / 36e5;
+  if (hours < 1) return 'now';
+  if (hours < 24) return `${Math.floor(hours)}h`;
+  const days = hours / 24;
+  if (days < 7) return `${Math.floor(days)}d`;
+  if (days < 30) return `${Math.floor(days / 7)}w`;
+  if (days < 365) return `${Math.floor(days / 30)}mo`;
+  return `${Math.floor(days / 365)}y`;
+}
+/** Splits post text so hashtags can be coloured like links. */
+const textParts = (text: string) => text.split(/(#[\p{L}\p{N}_]+)/u).map((t) => ({ t, tag: t.startsWith('#') }));
+// Long posts start folded, like LinkedIn's "see more".
+const isLong = (text: string) => text.length > 260 || text.split('\n').length > 5;
 
 // The name is split into letters so each one can drop into place.
 let letterIndex = 0;
@@ -590,12 +589,61 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
             posts.length ? (
               <Rail label="Latest posts">
                 {posts.map((post, i) => (
-                  <article class="slab post" data-reveal data-perch style={`--i:${Math.min(i, 5)}`}>
-                    {post.image && <img class="banner" src={post.image} alt="" loading="lazy" decoding="async" />}
-                    <p class="post-text">{post.text}</p>
-                    <footer>
-                      <time datetime={post.posted_at}>{date(post.posted_at)}</time>
-                      <a href={post.url} target="_blank" rel="noopener noreferrer">Read on LinkedIn</a>
+                  <article class="slab li-post" data-reveal data-perch style={`--i:${Math.min(i, 5)}`}>
+                    <header class="li-head">
+                      <span class="li-avatar" aria-hidden="true"></span>
+                      <div class="li-who">
+                        <a class="li-name" href={profile.links.linkedin} target="_blank" rel="noopener noreferrer">{profile.name}</a>
+                        <span class="li-role">{headline}</span>
+                        <span class="li-when">
+                          <time datetime={post.posted_at} title={date(post.posted_at)}>{ago(post.posted_at)}</time>
+                          <span aria-hidden="true">·</span>
+                          <svg viewBox="0 0 8 8" aria-label="Public" role="img"><path d="M2 0h4v1h1v1h1v4H7v1H6v1H2V7H1V6H0V2h1V1h1zm1 1v1H2v1h1v1h1V3h1V1zM5 5v1H4v1h2V6h1V5z" /></svg>
+                        </span>
+                      </div>
+                      <svg class="li-mark" viewBox="0 0 24 24" aria-hidden="true" set:html={linkedinMark} />
+                    </header>
+                    {
+                      post.text && (
+                        <p class={`li-text${isLong(post.text) ? ' folded' : ''}`}>
+                          {textParts(post.text).map((part) => (part.tag ? <span class="li-tag">{part.t}</span> : part.t))}
+                        </p>
+                      )
+                    }
+                    {post.text && isLong(post.text) && <button class="li-unfold" type="button" aria-expanded="false">…see more</button>}
+                    {
+                      post.shared && (
+                        <blockquote class="li-shared">
+                          <p class="li-shared-by">Reposted from {post.shared.author}</p>
+                          {post.shared.text && <p>{post.shared.text}</p>}
+                        </blockquote>
+                      )
+                    }
+                    {
+                      post.images.length > 0 && (
+                        <div class={`li-photos n${Math.min(post.images.length, 4)}`}>
+                          {post.images.map((src, k) => (
+                            <button class="li-photo" type="button" data-photo={k} aria-label={`Open photo ${k + 1} of ${post.images.length}`}>
+                              <img src={src} alt="" loading="lazy" decoding="async" />
+                              {k === 3 && post.images.length > 4 && <span class="li-extra" aria-hidden="true">+{post.images.length - 4}</span>}
+                            </button>
+                          ))}
+                        </div>
+                      )
+                    }
+                    <footer class="li-foot">
+                      <span class="li-stats">
+                        {
+                          post.likes > 0 && (
+                            <span title={`${post.likes} reactions`}>
+                              <svg class="li-heart" viewBox="0 0 9 8" aria-hidden="true"><path d="M1 0h2v1h1v1h1V1h1V0h2v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z" /></svg>
+                              {post.likes}<span class="sr-only"> reactions</span>
+                            </span>
+                          )
+                        }
+                        {post.comments > 0 && <span>{post.comments} {post.comments === 1 ? 'comment' : 'comments'}</span>}
+                      </span>
+                      <a class="li-open" href={post.url} target="_blank" rel="noopener noreferrer">View on LinkedIn</a>
                     </footer>
                   </article>
                 ))}
@@ -714,6 +762,23 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
         aria-label="Search commands"
       />
       <ul id="palette-list"></ul>
+    </dialog>
+
+    <dialog id="viewer" aria-label="Photo viewer">
+      <div class="vw-stage">
+        <img id="viewer-img" alt="" />
+        <button class="vw-step vw-prev" type="button" data-step="-1" aria-label="Previous photo">
+          <svg viewBox="0 0 6 8" aria-hidden="true"><path d="M4 0h2v8H4V7H2V6H0V2h2V1h2z"></path></svg>
+        </button>
+        <button class="vw-step vw-next" type="button" data-step="1" aria-label="Next photo">
+          <svg class="flipx" viewBox="0 0 6 8" aria-hidden="true"><path d="M4 0h2v8H4V7H2V6H0V2h2V1h2z"></path></svg>
+        </button>
+      </div>
+      <div class="vw-bar">
+        <span id="viewer-count" aria-live="polite"></span>
+        <a class="li-open" id="viewer-link" href="#" target="_blank" rel="noopener noreferrer">View on LinkedIn</a>
+        <button class="li-open" type="button" data-close>Close</button>
+      </div>
     </dialog>
 
     <script type="application/json" id="data" set:html={pageJson} />

@@ -51,7 +51,7 @@ npm run fix:compiler
 Go to `/admin` and sign in with the password from `.env`.
 
 - **Projects:** add, edit, reorder, hide and delete. Each project has a block colour, which is the colour of its block in the landscape.
-- **Posts:** see what the automation has sent, and add or remove posts by hand.
+- **Posts:** paste links to LinkedIn posts, one per line, and the site copies each post's text, photos, date, likes and comments. Photos are copied into Supabase storage, because LinkedIn's photo links can stop working. **Refresh all** updates the counts. Posts must be public (visible to Anyone).
 - **API:** create tokens for automations and revoke them. A token is shown once, when it is created. Only a hash of it is stored.
 
 ## The API
@@ -68,17 +68,20 @@ Reading is public. Writing needs a token in an `Authorization: Bearer <token>` h
 | `POST /api/projects/reorder` | `projects:write` | Body `{ "ids": [...] }` in the new order |
 | `POST /api/upload` | `projects:write` | Body is the image itself (PNG, JPEG, WebP or AVIF, 2 MB or smaller). Returns `{ "url" }` |
 | `GET /api/posts` | none | Latest posts |
-| `POST /api/posts` | `posts:write` | Add a post, or update the one with the same `url` |
+| `POST /api/posts/import` | `posts:write` | Body `{ "url": "<LinkedIn post link>" }`. Copies a public post's text, photos, date and counts, or refreshes it |
+| `POST /api/posts` | `posts:write` | Add a post by hand, or update the one with the same `url` |
 | `DELETE /api/posts/:id` | `posts:write` | Remove a post |
 
-The LinkedIn automation only needs a token with the posts permission:
+An automation (Zapier, Make, n8n) only needs a token with the posts permission and the new post's link:
 
 ```bash
-curl -X POST https://your-site.example/api/posts \
+curl -X POST https://your-site.example/api/posts/import \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"url":"https://www.linkedin.com/posts/...","text":"Post text","posted_at":"2026-11-15"}'
+  -d '{"url":"https://www.linkedin.com/posts/..."}'
 ```
+
+Post fields for `POST /api/posts`: `url` and `text` (or at least one image), `images` (list of image links), `likes`, `comments`, `shared` (`{ "author", "text" }` for a repost), `posted_at`.
 
 Project fields: `title` (required), `tagline`, `description`, `tags` (list), `year`, `link`, `repo`, `image`, `color` (`#RRGGBB`), `hidden`.
 
@@ -86,7 +89,7 @@ Project fields: `title` (required), `tagline`, `description`, `tags` (list), `ye
 
 The site runs on Cloudflare Workers, which have no disk, so the live site keeps its projects, posts and tokens in Supabase. Both have free plans.
 
-1. Create a Supabase project. In its SQL editor, run `supabase/schema.sql`.
+1. Create a Supabase project. In its SQL editor, run `supabase/schema.sql`. Run it again after updating the site: it is safe to repeat and brings older tables up to date.
 2. Push this folder to a GitHub repository.
 3. In the Cloudflare dashboard, open **Workers & Pages**, choose **Create**, then **Import a repository**, and pick the repository. Use these build settings:
    - Build command: `npm run build`

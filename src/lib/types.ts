@@ -24,16 +24,25 @@ export type ProjectInput = Pick<
   'title' | 'tagline' | 'description' | 'tags' | 'year' | 'link' | 'repo' | 'image' | 'color' | 'hidden'
 >;
 
+/** Someone else's post that this one reposts, shown in a box under the text like LinkedIn does. */
+export interface SharedPost {
+  author: string;
+  text: string;
+}
+
 export interface Post {
   id: string;
   url: string;
   text: string;
-  image: string | null;
+  images: string[];
+  likes: number;
+  comments: number;
+  shared: SharedPost | null;
   posted_at: string;
   created_at: string;
 }
 
-export type PostInput = Pick<Post, 'url' | 'text' | 'image' | 'posted_at'>;
+export type PostInput = Pick<Post, 'url' | 'text' | 'images' | 'likes' | 'comments' | 'shared' | 'posted_at'>;
 
 /** A group of skills in the inventory, like "Languages". Its colour tints the slots and the filter button. */
 export interface SkillGroup {

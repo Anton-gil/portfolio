@@ -1,0 +1,49 @@
+---
+// The landscape behind project pages and the 404 page: sky, sun or moon, clouds, two mountain ranges,
+// grass hills with trees, and drifting pollen (fireflies at night). It sits fixed behind the page.
+// Styles live in src/styles/project.css. The sky follows the visitor's Sky setting from the main page.
+import { rng } from '../lib/banner';
+import { terrain } from '../lib/terrain';
+
+const far = terrain(5, 8, 48);
+const mid = terrain(9, 6, 48);
+const hills = terrain(34, 3);
+const onHill = (col: number) => hills.hs[col % 24];
+const pines = [2, 9, 13, 26, 33, 37, 44];
+const oaks = [5, 18, 29, 40];
+const clouds = [
+  { t: 9, w: 4, d: 190, o: -95 },
+  { t: 17, w: 3, d: 160, o: -30 },
+  { t: 26, w: 5, d: 230, o: -150 },
+  { t: 34, w: 3, d: 140, o: -70 },
+];
+// Where each mote starts and how long it takes to drift up and fade.
+const r = rng(77);
+const motes = Array.from({ length: 16 }, () => ({
+  x: (r() * 100).toFixed(1),
+  y: (40 + r() * 55).toFixed(1),
+  d: (9 + r() * 10).toFixed(1),
+  o: (-r() * 18).toFixed(1),
+}));
+---
+
+<div class="pj-world" aria-hidden="true">
+  <i class="pj-stars"></i>
+  <i class="pj-orb"></i>
+  {clouds.map((c) => <i class="pj-cloud" style={`--t:${c.t}%;--w:${c.w};--d:${c.d}s;--o:${c.o}s`} />)}
+  <i class="pj-range pj-far" style={far.style}></i>
+  <i class="pj-range pj-mid" style={mid.style}></i>
+  <i class="pj-haze"></i>
+  <div class="pj-land">
+    <div class="pj-hills" style={hills.style}><i class="pj-cap"></i></div>
+    {pines.map((col) => <i class="pj-tree pine" style={`--x:${col};--y:${onHill(col)}`} />)}
+    {oaks.map((col) => <i class="pj-tree" style={`--x:${col};--y:${onHill(col)}`} />)}
+  </div>
+  {motes.map((m) => <i class="pj-mote" style={`--x:${m.x}%;--y:${m.y}%;--d:${m.d}s;--o:${m.o}s`} />)}
+</div>
+
+<script>
+  import { buildTextures } from '../scripts/textures';
+
+  buildTextures();
+</script>

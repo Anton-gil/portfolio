@@ -91,7 +91,7 @@ export function supabaseStore(url: string, key: string, bucket: string): Store {
     async saveUpload(name, type, bytes) {
       const res = await fetch(`${base}/storage/v1/object/${q(bucket)}/${q(name)}`, {
         method: 'POST',
-        headers: { ...auth, 'Content-Type': type, 'Cache-Control': 'max-age=31536000' },
+        headers: { ...auth, 'Content-Type': type, 'Cache-Control': 'max-age=31536000', 'x-upsert': 'true' },
         body: bytes,
       });
       if (!res.ok) throw new Error(`Supabase upload failed (${res.status}): ${await res.text()}`);

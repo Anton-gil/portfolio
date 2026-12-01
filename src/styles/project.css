@@ -1,5 +1,6 @@
-/* A project's own page: the dusk sky from the top of the world, with the project on a dark card. */
+/* A project's own page: the project on a dark card, in front of a blocky landscape that follows the Sky setting. */
 .pj {
+  --pb: 40px; /* one block */
   --panel: #11141f;
   --tile: #1b2030;
   --ink: #eef0f7;
@@ -7,27 +8,130 @@
   --line: #3a4160;
   --shadow: #05060b;
   --accent: var(--acc);
+  /* Dusk by default. */
+  --sky-1: #1f1b45; --sky-2: #4b4580; --sky-3: #a3577e; --sky-4: #f4a66e;
+  --far: #6c5290; --mid: #43325f; --haze: #f4a66e; --orb: #ffe2a8; --orb-glow: #ff9a5a;
+  --cloud: #f9d2c0; --star: 0.45; --mote: #ffe9b8; --lit: 0.74;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   overflow-x: clip;
-  background: linear-gradient(180deg, #1f1b45 0%, #4b4580 38%, #a3577e 72%, #f4a66e 100%) fixed;
+  background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 38%, var(--sky-3) 72%, var(--sky-4) 100%) fixed;
+}
+[data-phase='day'] .pj {
+  --sky-1: #3d8fd8; --sky-2: #6fb6ea; --sky-3: #a9daf5; --sky-4: #e4f3fb;
+  --far: #93b9d2; --mid: #6f99b8; --haze: #e4f3fb; --orb: #fff3b0; --orb-glow: #ffe27a;
+  --cloud: #ffffff; --star: 0; --mote: #fffbe0; --lit: 1;
+}
+[data-phase='dawn'] .pj {
+  --sky-1: #3a2f63; --sky-2: #8a5c8f; --sky-3: #f3a995; --sky-4: #fde9c9;
+  --far: #bd8ea6; --mid: #8c6585; --haze: #fde9c9; --orb: #ffd29a; --orb-glow: #ffb36b;
+  --cloud: #ffe3d6; --star: 0.12; --mote: #fff0d0; --lit: 0.84;
+}
+[data-phase='night'] .pj {
+  --sky-1: #04060f; --sky-2: #0b1026; --sky-3: #18204a; --sky-4: #27315e;
+  --far: #26305a; --mid: #1a2244; --haze: #27315e; --orb: #e9edf7; --orb-glow: #9fb3ff;
+  --cloud: #3a4674; --star: 1; --mote: #c8ff6a; --lit: 0.42;
 }
 
-.pj-sky { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-.pj-sun {
-  position: absolute; right: 12%; top: 22%; width: 64px; height: 64px; background: #ffe2a8;
-  box-shadow: 0 0 0 10px #ffc98a55, 0 0 120px 60px #ff9a5a66;
+/* ---------------------------------------------------------------- the landscape */
+.pj-world { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.pj-world > * { position: absolute; }
+
+.pj-stars {
+  top: 0; left: 0; width: 3px; height: 3px; background: #fff; opacity: var(--star);
+  box-shadow: 8vw 9vh #fff, 19vw 22vh #cfd8ff, 27vw 6vh #fff, 38vw 16vh #fff, 46vw 30vh #cfd8ff, 55vw 8vh #fff,
+    63vw 21vh #fff, 71vw 12vh #cfd8ff, 82vw 27vh #fff, 93vw 7vh #fff, 14vw 38vh #fff, 68vw 40vh #cfd8ff,
+    33vw 44vh #fff, 88vw 46vh #cfd8ff, 4vw 26vh #fff, 50vw 3vh #cfd8ff, 76vw 34vh #fff, 24vw 31vh #fff;
+  animation: pj-twinkle 3.2s steps(2) infinite alternate;
 }
+@keyframes pj-twinkle { to { opacity: calc(var(--star) * 0.55); } }
+
+/* A square sun with a soft halo. At night it becomes a cratered moon. */
+.pj-orb {
+  right: 12%; top: 13%; width: calc(var(--pb) * 1.6); height: calc(var(--pb) * 1.6); background: var(--orb);
+  box-shadow: 0 0 0 calc(var(--pb) * 0.25) color-mix(in srgb, var(--orb) 35%, transparent),
+    0 0 calc(var(--pb) * 3) calc(var(--pb) * 0.8) color-mix(in srgb, var(--orb-glow) 45%, transparent);
+}
+[data-phase='night'] .pj-orb {
+  background:
+    linear-gradient(#c6ccdf, #c6ccdf) 22% 26% / 25% 25% no-repeat,
+    linear-gradient(#c6ccdf, #c6ccdf) 70% 64% / 19% 19% no-repeat,
+    linear-gradient(#c6ccdf, #c6ccdf) 72% 18% / 12% 12% no-repeat,
+    var(--orb);
+}
+
+/* Minecraft clouds: flat slabs with a darker underside, drifting across. */
 .pj-cloud {
-  position: absolute; left: var(--x); top: var(--y); width: var(--w); height: calc(var(--w) * 0.22);
-  background: #f9d2c0; opacity: 0.55;
-  box-shadow: calc(var(--w) * 0.18) calc(var(--w) * -0.11) 0 0 #f9d2c0;
-  animation: pj-drift 70s linear infinite; animation-delay: var(--d, 0s);
+  top: var(--t); left: 0; width: calc(var(--pb) * var(--w)); height: calc(var(--pb) * 0.6);
+  background: var(--cloud); opacity: 0.78;
+  box-shadow: 0 calc(var(--pb) * 0.18) 0 color-mix(in srgb, var(--cloud) 78%, #2a2240);
+  animation: pj-drift var(--d) linear var(--o) infinite;
 }
-@keyframes pj-drift { to { translate: 30vw 0; } }
+.pj-cloud::before { content: ''; position: absolute; left: 22%; top: -60%; width: 45%; height: 60%; background: inherit; }
+@keyframes pj-drift { from { transform: translateX(calc(var(--pb) * -6)); } to { transform: translateX(105vw); } }
 
+/* Distant ranges: flat, hazy colours, the farther the paler. */
+.pj-range {
+  left: 0; right: 0; height: calc(var(--u) * var(--mh));
+  -webkit-mask: var(--m) repeat-x left bottom / calc(var(--u) * 48) 100%;
+  mask: var(--m) repeat-x left bottom / calc(var(--u) * 48) 100%;
+}
+.pj-far { --u: calc(var(--pb) * 0.6); bottom: calc(var(--pb) * 4); background: linear-gradient(var(--far), color-mix(in srgb, var(--far) 60%, var(--haze))); }
+.pj-mid { --u: calc(var(--pb) * 0.85); bottom: calc(var(--pb) * 2.4); background: linear-gradient(var(--mid), color-mix(in srgb, var(--mid) 75%, var(--haze))); }
+.pj-haze { left: 0; right: 0; bottom: 0; height: 42vh; background: linear-gradient(transparent, color-mix(in srgb, var(--haze) 22%, transparent)); }
+
+/* The near hills: real grass, dirt and wood blocks, darker as the light fades. */
+.pj-land { left: 0; right: 0; bottom: 0; height: calc(var(--pb) * 8); filter: brightness(var(--lit)); }
+.pj-hills {
+  position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--pb) * (var(--mh) + 1));
+  background: var(--tx-dirt, none) 0 0 / var(--pb) var(--pb) #7a4c2c;
+  -webkit-mask: var(--m) repeat-x left top / calc(var(--pb) * 24) calc(var(--pb) * var(--mh)), linear-gradient(#000, #000) no-repeat left calc(var(--pb) * var(--mh) - 1px) / 100% 100%;
+  mask: var(--m) repeat-x left top / calc(var(--pb) * 24) calc(var(--pb) * var(--mh)), linear-gradient(#000, #000) no-repeat left calc(var(--pb) * var(--mh) - 1px) / 100% 100%;
+}
+.pj-cap {
+  position: absolute; inset: 0 0 auto; height: calc(var(--pb) * var(--mh));
+  background: var(--tx-grass, none) 0 0 / var(--pb) var(--pb) #5fae3c;
+  -webkit-mask: var(--c) repeat-x left top / calc(var(--pb) * 24) 100%;
+  mask: var(--c) repeat-x left top / calc(var(--pb) * 24) 100%;
+}
+.pj-tree { position: absolute; left: calc(var(--pb) * (var(--x) - 1)); bottom: calc(var(--pb) * (var(--y) + 1)); width: calc(var(--pb) * 3); height: calc(var(--pb) * 3.5); }
+.pj-tree::before {
+  content: ''; position: absolute; left: calc(var(--pb) * 1.25); bottom: 0; width: calc(var(--pb) * 0.5); height: calc(var(--pb) * 1.5);
+  background: var(--tx-wood, none) 0 0 / var(--pb) var(--pb) #6b4a2b;
+}
+.pj-tree::after {
+  content: ''; position: absolute; left: 0; bottom: calc(var(--pb) * 1.25); width: 100%; height: calc(var(--pb) * 2);
+  background: var(--tx-leaf, none) 0 0 / var(--pb) var(--pb) #3f8a2e;
+  clip-path: polygon(16.6% 0, 83.3% 0, 83.3% 25%, 100% 25%, 100% 100%, 0 100%, 0 25%, 16.6% 25%);
+}
+.pj-tree.pine::after {
+  height: calc(var(--pb) * 2.4); background: var(--tx-pine, none) 0 0 / var(--pb) var(--pb) #1f5d37;
+  clip-path: polygon(41.6% 0, 58.3% 0, 58.3% 20%, 75% 20%, 75% 45%, 91.6% 45%, 91.6% 70%, 100% 70%, 100% 100%, 0 100%, 0 70%, 8.3% 70%, 8.3% 45%, 25% 45%, 25% 20%, 41.6% 20%);
+}
+
+/* Pollen by day, fireflies by night. */
+.pj-mote {
+  left: var(--x); top: var(--y); width: 4px; height: 4px; background: var(--mote); box-shadow: 0 0 8px var(--mote);
+  opacity: 0; animation: pj-float var(--d) linear var(--o) infinite;
+}
+@keyframes pj-float {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15%, 80% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(28px, -170px); }
+}
+
+/* As the page scrolls, the land sinks faster than the mountains behind it. */
+@supports (animation-timeline: scroll()) {
+  .pj-far, .pj-mid, .pj-land { animation: pj-sink linear both; animation-timeline: scroll(root); }
+  .pj-far { --sink: 18px; }
+  .pj-mid { --sink: 42px; }
+  .pj-land { --sink: 96px; }
+  @keyframes pj-sink { to { transform: translateY(var(--sink)); } }
+}
+
+/* ---------------------------------------------------------------- the page */
 .pj-top {
   position: relative; z-index: 1; width: min(100% - 32px, 760px); margin-top: 18px;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -37,9 +141,10 @@
 .pj-sheet {
   position: relative; z-index: 1; width: min(100% - 32px, 760px); margin: 22px 0 28px;
   display: grid; gap: 14px; padding: clamp(18px, 4vw, 34px);
-  background: rgba(14, 17, 28, 0.9); color: var(--ink);
-  border: 1px solid rgba(255, 255, 255, 0.1); border-top: 4px solid var(--acc); border-radius: 4px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 40px 80px -24px rgba(0, 0, 0, 0.75), 0 0 0 1px #0004;
+  background: rgba(14, 17, 28, 0.92); color: var(--ink);
+  border: 3px solid #06070c; border-top: 5px solid var(--acc); border-radius: 6px;
+  box-shadow: inset 3px 3px 0 rgba(255, 255, 255, 0.07), inset -3px -3px 0 rgba(0, 0, 0, 0.45),
+    0 40px 80px -24px rgba(0, 0, 0, 0.75), 0 0 140px -40px var(--acc);
   animation: pj-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes pj-rise { from { opacity: 0; translate: 0 18px; } }
@@ -62,17 +167,28 @@
 }
 .pj-pager a {
   display: grid; gap: 2px; padding: 12px 14px; color: #fff; text-decoration: none; font-weight: 600;
-  background: rgba(14, 17, 28, 0.7); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px;
+  background: rgba(14, 17, 28, 0.82); border: 2px solid #06070c; border-radius: 4px;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.07);
   transition: translate 0.15s, background 0.15s;
 }
-.pj-pager a:hover { translate: 0 -2px; background: rgba(14, 17, 28, 0.9); }
+.pj-pager a:hover { translate: 0 -2px; background: rgba(14, 17, 28, 0.95); }
 .pj-pager a[rel='next'] { text-align: right; }
 .pj-pager span { color: var(--acc); font: 600 12px var(--font-d); letter-spacing: 0.08em; text-transform: uppercase; }
 
-.pj-ground { position: relative; z-index: 1; margin-top: auto; width: 100%; display: flex; overflow: hidden; }
-.pj-ground div { flex: 0 0 max(32px, calc(100vw / 30)); display: grid; }
-.pj-ground i { aspect-ratio: 1; box-shadow: inset 0 0 0 1px #00000022, inset 2px 2px 0 #ffffff14; }
+/* Grass over dirt over stone along the very bottom of the page. */
+.pj-ground {
+  position: relative; z-index: 1; margin-top: auto; width: 100%; height: calc(var(--pb) * 3);
+  background:
+    var(--tx-grass, none) 0 0 / var(--pb) var(--pb) repeat-x,
+    var(--tx-dirt, none) 0 var(--pb) / var(--pb) var(--pb) repeat-x,
+    var(--tx-stone, none) 0 calc(var(--pb) * 2) / var(--pb) var(--pb) repeat-x,
+    linear-gradient(#5fae3c 0 33.3%, #7a4c2c 33.3% 66.6%, #6f727b 66.6%);
+  filter: brightness(var(--lit));
+}
 
+@media (max-width: 600px) {
+  .pj { --pb: 30px; }
+}
 @media (max-width: 520px) {
   .pj-pager { grid-template-columns: 1fr; }
   .pj-pager a[rel='next'] { text-align: left; }
