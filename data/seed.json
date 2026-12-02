@@ -75,7 +75,7 @@
     {
       "title": "MGD Identifier",
       "tagline": "A CNN that detects Meibomian Gland Dysfunction from eye images.",
-      "description": "A deep learning diagnostic tool that detects Meibomian Gland Dysfunction from ophthalmic images.\n\nIt was built in direct collaboration with Agarwal's Eye Hospitals on real clinical imaging data, and shown to be ready for use in a hospital research setting.",
+      "description": "A deep learning diagnostic tool that detects Meibomian Gland Dysfunction from ophthalmic images.\n\nMy team and I partnered with Agarwal's Eye Hospitals for this project and trained it on real clinical imaging data. It was shown to be ready for use in a hospital research setting.",
       "tags": ["Deep learning", "Medical imaging", "CNNs"],
       "year": 2025,
       "link": null,

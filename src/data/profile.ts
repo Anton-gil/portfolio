@@ -18,7 +18,7 @@ export const profile = {
   intro: 'I build AI and software systems that leave the notebook: speech pipelines, agentic chatbots, RL agents, medical imaging models and the apps around them.',
   about: [
     "I'm a third-year B.Tech student in AI and data science at LICET, Chennai. I've built audio preprocessing pipelines for a Tamil speech recognition system and an agentic chatbot at Apploom, enterprise apps on the Frappe Framework at Sedin Technologies, reinforcement learning agents, and medical imaging models on real clinical data.",
-    "I presented research at an international conference on AI in my first year, built deep learning tools with Agarwal's Eye Hospitals, and I keep turning up at state and national hackathons. Outside code, I'm joint secretary of the Rotaract Club of LICET and on the core team of EnVision, which mentors early-semester project teams. Right now I'm also learning the business side as a sales and marketing intern at Detlio.",
+    "I presented research at an international conference on AI in my second year, partnered with Agarwal's Eye Hospitals with my team on a project to detect Meibomian Gland Dysfunction, and I keep turning up at state and national hackathons. Outside code, I'm joint secretary of the Rotaract Club of LICET and on the core team of EnVision, which mentors early-semester project teams. Right now I'm also learning the business side as a sales and marketing intern at Detlio.",
   ],
   facts: ['B.Tech AI and DS, 3rd year', 'LICET, Chennai, 2024 to 2028', 'Intern at Detlio', 'Joint Secretary, Rotaract LICET'],
   // The starting skills. Once skills are saved in the editor (/admin, Skills tab), the saved list is used instead.
@@ -138,8 +138,7 @@ export const profile = {
       when: '2025',
       points: [
         'Proposed and validated an improved AI pipeline for medical disease detection.',
-        "The idea grew out of the MGD Identifier work with Agarwal's Eye Hospitals.",
-        'Selected for presentation from a competitive pool. I did the research on my own, as a first-year undergraduate.',
+        'Selected for presentation from a competitive pool. I did the research on my own, as a second-year undergraduate.',
       ],
     },
   ],
