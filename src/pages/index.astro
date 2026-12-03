@@ -90,13 +90,17 @@ const gems = [
 ] as const;
 const onCaveFloor = (x: number) => caveRock.hs[Math.floor(x) % 24];
 
-// ---- Inventory. Every skill becomes an item slot with a pixel icon and a short label.
-const skills = skillGroups.flatMap((g) =>
-  g.items.map((name) => {
+// ---- Inventory. One hotbar slot per skill group, showing its first item's logo and a stack count.
+// The group's items only open in a drawer underneath when someone hovers or taps the slot.
+const invGroups = skillGroups.map((g) => ({
+  group: g.group,
+  color: g.color,
+  items: g.items.map((name) => {
     const icon = skillIcon(name, g.color);
-    return { name, group: g.group, groupColor: g.color, color: icon.color, logo: icon.svg, filled: icon.filled };
+    return { name, color: icon.color, logo: icon.svg, filled: icon.filled };
   }),
-);
+}));
+const skillCount = invGroups.reduce((n, g) => n + g.items.length, 0);
 
 // Where things stand, in blocks from the bottom of their section.
 const onCliff = (col: number) => 3 + cliff.hs[col % 24];
@@ -434,31 +438,57 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
               <div class="glass inv" data-reveal data-perch style="--i:1">
                 <div class="inv-head">
                   <h3>Inventory</h3>
-                  <p class="inv-count">{skills.length} items</p>
+                  <p class="inv-count">{skillCount} items, {invGroups.length} slots</p>
                 </div>
-                <ul class="slots" id="slots">
+                <p class="inv-hint">Hover or tap a slot to look inside.</p>
+                <ul class="hotbar">
                   {
-                    skills.map((s) => (
-                      <li class="slot" style={`--c:${s.color};--g:${s.groupColor}`} data-group={s.group}>
-                        <svg
-                          class={s.filled ? 'logo' : 'logo line'}
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          set:html={s.logo}
-                        />
-                        <span>{s.name}</span>
+                    invGroups.map((g, i) => (
+                      <li>
+                        <button
+                          type="button"
+                          class="hb"
+                          style={`--c:${g.items[0].color};--g:${g.color}`}
+                          aria-expanded="false"
+                          aria-controls={`inv-p${i}`}
+                          data-inv={i}
+                        >
+                          <svg
+                            class={g.items[0].filled ? 'logo' : 'logo line'}
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                            set:html={g.items[0].logo}
+                          />
+                          <span class="hb-name">{g.group}</span>
+                          <b class="hb-n" aria-label={`${g.items.length} items`}>{g.items.length}</b>
+                        </button>
                       </li>
                     ))
                   }
                 </ul>
-                <div class="legend" role="group" aria-label="Show one group">
-                  {
-                    skillGroups.map((g) => (
-                      <button type="button" data-filter={g.group} aria-pressed="false" style={`--c:${g.color}`}>
-                        {g.group}
-                      </button>
-                    ))
-                  }
+                <div class="inv-drawer" inert>
+                  <div class="inv-drawer-in">
+                    {
+                      invGroups.map((g, i) => (
+                        <div class="inv-panel" id={`inv-p${i}`} style={`--g:${g.color}`} hidden>
+                          <p class="inv-panel-h">{g.group}</p>
+                          <ul class="chips">
+                            {g.items.map((s) => (
+                              <li style={`--c:${s.color}`}>
+                                <svg
+                                  class={s.filled ? 'logo' : 'logo line'}
+                                  viewBox="0 0 24 24"
+                                  aria-hidden="true"
+                                  set:html={s.logo}
+                                />
+                                {s.name}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))
+                    }
+                  </div>
                 </div>
               </div>
             </div>

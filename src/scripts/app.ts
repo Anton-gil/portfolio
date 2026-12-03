@@ -497,20 +497,51 @@ document.addEventListener(
 
 // ---------------------------------------------------------------- inventory
 
-// The coloured chips show one group at a time.
-const slots = $$('.slot');
-const filters = $$<HTMLButtonElement>('.legend button');
-for (const filter of filters) {
-  filter.addEventListener('click', () => {
-    const on = filter.getAttribute('aria-pressed') !== 'true';
-    for (const other of filters) other.setAttribute('aria-pressed', String(on && other === filter));
-    for (const slot of slots) slot.classList.toggle('dim', on && slot.dataset.group !== filter.dataset.filter);
-  });
+// The hotbar stays closed. Hovering a slot peeks into it; a click or tap keeps it open until clicked again.
+const inv = document.querySelector<HTMLElement>('.inv');
+const drawer = inv?.querySelector<HTMLElement>('.inv-drawer');
+const hotbar = $$<HTMLButtonElement>('.hb');
+const panels = $$<HTMLElement>('.inv-panel');
+let pinned = -1;
+let peek = -1;
+
+function showInv(): void {
+  const open = peek >= 0 ? peek : pinned;
+  hotbar.forEach((b, i) => b.setAttribute('aria-expanded', String(i === open)));
+  if (open >= 0) panels.forEach((p, i) => (p.hidden = i !== open));
+  if (drawer) {
+    drawer.classList.toggle('open', open >= 0);
+    drawer.inert = open < 0;
+  }
 }
+
+const canHover = matchMedia('(hover: hover) and (pointer: fine)');
+hotbar.forEach((button, i) => {
+  button.addEventListener('click', () => {
+    pinned = pinned === i ? -1 : i;
+    peek = -1;
+    showInv();
+  });
+  button.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'mouse' || !canHover.matches) return;
+    peek = i;
+    showInv();
+  });
+});
+inv?.addEventListener('pointerleave', (event) => {
+  if (event.pointerType !== 'mouse' || peek < 0) return;
+  peek = -1;
+  showInv();
+});
+inv?.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || (pinned < 0 && peek < 0)) return;
+  pinned = peek = -1;
+  showInv();
+});
 
 // ---------------------------------------------------------------- sound effects
 
-const SFX = '.btn, .slab, .slot, .legend button, .meter a, .seg span, #palette li button';
+const SFX = '.btn, .slab, .hb, .meter a, .seg span, #palette li button';
 let sfxOver: Element | null = null;
 document.addEventListener('pointerover', (event) => {
   if (event.pointerType !== 'mouse') return;
