@@ -4,6 +4,9 @@ export const profile = {
   role: 'AI and data science engineer',
   // The hero line types these out one after another.
   roles: ['AI and data science engineer', 'Researcher', 'Builder', 'Hackathon regular'],
+  // The LinkedIn headline, shown under the name on the LinkedIn post cards. Keep it the same as on LinkedIn.
+  headline:
+    'Aspiring Founder and Builder | Machine Learning, Automation & Applied AI | Growing through projects & experimentation | Loyola-ICAM College of Engineering & Technology.',
   location: 'Chennai, India',
   email: 'gilchristanton@gmail.com',
   links: {

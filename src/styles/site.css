@@ -575,7 +575,7 @@ img.banner { image-rendering: auto; background: linear-gradient(110deg, #141826 
 /* A sunken item slot holding the profile photo, zoomed in on the face. */
 .li-avatar {
   flex: none; width: 50px; height: 50px;
-  background: url(/avatar.jpg) 62% 2% / 230% #8b8b8b;
+  background: url(/avatar.jpg?v=2) 50% 15% / 160% #8b8b8b; /* Bump ?v= when the photo changes: browsers cache it for a week. */
   border: 3px solid; border-color: #373737 #fff #fff #373737;
 }
 .li-who { display: grid; min-width: 0; flex: 1; line-height: 1.25; }

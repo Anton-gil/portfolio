@@ -126,7 +126,7 @@ const date = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 
 // ---- Posts, laid out like LinkedIn's own: who, when, the text, the photos, then reactions.
-const headline = `${profile.roles[0][0].toUpperCase()}${profile.roles[0].slice(1)} · ${profile.location.split(',')[0]}`;
+const headline = profile.headline;
 /** How long ago, the way LinkedIn writes it: 5h, 3d, 2w, 4mo, 1y. */
 function ago(iso: string) {
   const hours = (Date.now() - new Date(iso).getTime()) / 36e5;
@@ -662,7 +662,7 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
                       <span class="li-avatar" aria-hidden="true"></span>
                       <div class="li-who">
                         <a class="li-name" href={profile.links.linkedin} target="_blank" rel="noopener noreferrer">{profile.name}</a>
-                        <span class="li-role">{headline}</span>
+                        <span class="li-role" title={headline}>{headline}</span>
                         <span class="li-when">
                           <time datetime={post.posted_at} title={date(post.posted_at)}>{ago(post.posted_at)}</time>
                           <span aria-hidden="true">·</span>
