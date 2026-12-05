@@ -18,12 +18,14 @@ export const profile = {
   },
   // The public CV, with the phone number taken out. Replace the file in public/cv/ to update it.
   cv: '/cv/Anton_Gilchrist_CV.pdf',
-  intro: 'I build AI and software systems that leave the notebook: speech pipelines, agentic chatbots, RL agents, medical imaging models and the apps around them.',
+  intro: 'I build AI that does the boring work, so nobody has to do it twice.',
+  // In Anton's own voice, from his own answers. School, year and roles live in positions below, not here.
   about: [
-    "I'm a third-year B.Tech student in AI and data science at LICET, Chennai. I've built audio preprocessing pipelines for a Tamil speech recognition system and an agentic chatbot at Apploom, enterprise apps on the Frappe Framework at Sedin Technologies, reinforcement learning agents, and medical imaging models on real clinical data.",
-    "I presented research at an international conference on AI in my second year, partnered with Agarwal's Eye Hospitals with my team on a project to detect Meibomian Gland Dysfunction, and I keep turning up at state and national hackathons. Outside code, I'm joint secretary of the Rotaract Club of LICET and on the core team of EnVision, which mentors early-semester project teams. Right now I'm also learning the business side as a sales and marketing intern at Detlio.",
+    "I'm an aspiring founder and a professionally lazy engineer. If something takes ten seconds but I'll forget to do it, I'd rather spend an evening automating it. My LinkedIn connection requests send themselves, ten a day, because left to me they'd never happen. Most of what I build starts that way: find the easy way through a hard or boring problem, then make it run without me.",
+    "On a team, I'm the one asking the awkward questions. What if someone uses it this way? What does this look like from the other side? In an argument I can usually hold three views at once: mine, yours, and what a stranger watching us would think. That's how I find the edge cases, and how I end up leading teams without the title. My output runs on mood. When I lock in, especially deep into a 36-hour hackathon, the room disappears.",
+    "Long term, I want to build a deep tech company in a field where I'm hard to replace. I'm still finding that field. Meanwhile it's Minecraft, forever. My old PC couldn't run much else, so I spent hours researching and testing mods until it ran smoothly. Same instinct as everything else: when something doesn't work the way I need, I'd rather fix it properly than put up with it.",
+    "If you're building something hard, or just want someone to ask the awkward questions early, I'd like to hear about it.",
   ],
-  facts: ['B.Tech AI and DS, 3rd year', 'LICET, Chennai, 2024 to 2028', 'Intern at Detlio', 'Joint Secretary, Rotaract LICET'],
   // The starting skills. Once skills are saved in the editor (/admin, Skills tab), the saved list is used instead.
   skills: [
     { group: 'Languages', color: '#ffc93c', items: ['Python', 'JavaScript', 'TypeScript', 'Java', 'C', 'C++', 'SQL'] },

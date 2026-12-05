@@ -433,7 +433,6 @@ const structuredJson = JSON.stringify(structured).replace(/</g, '\\u003c');
             <div class="duo">
               <div class="glass" data-reveal data-perch>
                 {profile.about.map((text) => <p>{text}</p>)}
-                <ul class="tags">{profile.facts.map((fact) => <li>{fact}</li>)}</ul>
               </div>
               <div class="glass inv" data-reveal data-perch style="--i:1">
                 <div class="inv-head">
