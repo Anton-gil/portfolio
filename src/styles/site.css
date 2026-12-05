@@ -742,16 +742,73 @@ img.banner { image-rendering: auto; background: linear-gradient(110deg, #141826 
 #pet-layer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: 0; pointer-events: none; }
 #pet {
   position: absolute; left: 0; bottom: var(--ground); width: 48px; height: 64px; pointer-events: auto;
-  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; will-change: transform;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; will-change: transform;
 }
 html:not(.ready) #pet, [data-pet='off'] #pet { display: none; }
 .pet-flip { width: 100%; height: 100%; }
 #pet.flip .pet-flip { transform: scaleX(-1); }
-#pet svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.45)); }
+/* A light 1px rim all round, so the dark suit still reads against the night sky and the caves. */
+#pet svg {
+  display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 100%;
+  filter: drop-shadow(1px 0 0 var(--rim)) drop-shadow(-1px 0 0 var(--rim)) drop-shadow(0 1px 0 var(--rim)) drop-shadow(0 -1px 0 var(--rim)) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5));
+}
+#pet { --rim: rgba(255, 246, 226, 0.92); }
 #pet .eye, #pet .arm, #pet .leg { transform-box: fill-box; }
 #pet .eye { transform-origin: center; animation: blink 4.6s infinite; }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
-#pet .shut, #pet .zzz, #pet .parcel, #pet .chute, #pet .torch { display: none; }
+#pet .shut, #pet .zzz, #pet .parcel, #pet .chute, #pet .torch, #pet .joy, #pet .blush { display: none; }
+
+/* His name over his head, like a Minecraft player's. Outside the flip, so it never reads backwards. */
+.pet-tag {
+  position: absolute; left: 50%; bottom: 100%; margin: 0 0 6px; padding: 1px 6px 2px; white-space: nowrap; pointer-events: none;
+  background: rgba(0, 0, 0, 0.5); color: #fff; font: 600 11px/1.3 var(--font-d); letter-spacing: 0.04em; transform: translateX(-50%);
+  transition: opacity 0.2s;
+}
+#pet[data-mode='float'] .pet-tag { opacity: 0; }
+
+/* Petting: a happy face and pixel hearts. */
+#pet.happy .eye, #pet.happy .shut { display: none; }
+#pet.happy .joy, #pet.happy .blush { display: block; }
+.pet-heart {
+  position: absolute; left: 50%; top: 4px; width: 10px; height: 10px; margin-left: -5px; pointer-events: none; background: #ff5d8f;
+  clip-path: polygon(20% 0, 40% 0, 40% 20%, 60% 20%, 60% 0, 80% 0, 80% 20%, 100% 20%, 100% 60%, 80% 60%, 80% 80%, 60% 80%, 60% 100%, 40% 100%, 40% 80%, 20% 80%, 20% 60%, 0 60%, 0 20%, 20% 20%);
+  animation: heart 0.9s ease-out both;
+}
+.pet-note {
+  position: absolute; left: 50%; top: -2px; margin-left: -4px; pointer-events: none; font: 700 15px/1 var(--font-d); font-style: normal;
+  color: #ffd75e; text-shadow: 1px 1px 0 #000; animation: heart 1.1s ease-out both;
+}
+@keyframes heart { from { transform: translate3d(0, 0, 0) scale(0.6); } 30% { opacity: 1; } to { transform: translate3d(var(--dx, 0), -44px, 0) scale(1.1); opacity: 0; } }
+.pet-heart.still, .pet-note.still { animation: heart-still 0.9s both; }
+@keyframes heart-still { to { opacity: 0; } }
+
+/* Sitting: drops onto his bottom with his legs sticking out in front. */
+#pet[data-mode='sit'] svg { transform: translate3d(0, 5px, 0); }
+#pet[data-mode='sit'] .leg { transform-origin: 50% 0; transform: rotate(-90deg); }
+
+/* Dancing: sways and bounces, arms up in turn. */
+#pet[data-mode='dance'] svg { animation: boogie 0.36s ease-in-out infinite alternate; }
+@keyframes boogie { from { transform: translate3d(0, 0, 0) rotate(-7deg); } to { transform: translate3d(0, -6px, 0) rotate(7deg); } }
+#pet[data-mode='dance'] .arm-l { animation: arms 0.36s infinite alternate; }
+#pet[data-mode='dance'] .arm-r { animation: arms 0.36s infinite alternate-reverse; }
+@keyframes arms { to { transform: translateY(-9px); } }
+#pet[data-mode='dance'] .leg { animation: step 0.18s infinite alternate; }
+#pet[data-mode='dance'] .leg-r { animation-delay: -0.18s; }
+[data-motion='off'] #pet[data-mode='dance'] svg, [data-motion='off'] #pet[data-mode='dance'] .arm, [data-motion='off'] #pet[data-mode='dance'] .leg { animation: none; }
+@media (prefers-reduced-motion: reduce) { #pet[data-mode='dance'] svg, #pet[data-mode='dance'] .arm, #pet[data-mode='dance'] .leg { animation: none; } }
+
+/* The tricks menu, styled like a Minecraft tooltip: near-black with a purple rim. */
+.pet-menu {
+  position: fixed; z-index: 60; min-width: 132px; padding: 4px; background: rgba(16, 2, 16, 0.95); color: #fff;
+  border: 2px solid #1a0a2e; box-shadow: inset 0 0 0 2px #3b1a78, 0 10px 24px rgba(0, 0, 0, 0.45); font: 600 13px/1.2 var(--font-d);
+}
+.pet-menu[hidden] { display: none; }
+.pet-menu-title { margin: 2px 8px 4px; color: #ffd75e; letter-spacing: 0.04em; }
+.pet-menu button {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.pet-menu button:hover, .pet-menu button:focus-visible { background: rgba(255, 255, 255, 0.12); outline: none; }
+.pet-menu button span { min-width: 18px; color: #c9a6ff; text-align: center; }
 
 #pet[data-mode='walk'] .leg { animation: step 0.14s infinite alternate; }
 #pet[data-mode='walk'] .leg-r { animation-delay: -0.14s; }

@@ -1,9 +1,10 @@
 ---
-// The mascot. Movement lives in src/scripts/pet.ts and the poses in src/styles/site.css.
+// The mascot, Maxie. Movement lives in src/scripts/pet.ts and the poses in src/styles/site.css.
 ---
 
 <div id="pet" data-mode="idle" aria-hidden="true">
   <div class="pet-light"></div>
+  <p class="pet-tag">Maxie</p>
   <div class="pet-flip">
     <svg viewBox="0 0 48 64">
       <g class="chute">
@@ -29,6 +30,13 @@
       <rect x="4" y="18" width="22" height="10" fill="#f2c94c"></rect>
       <rect class="eye" x="32" y="26" width="5" height="7" fill="#1e1f26"></rect>
       <rect class="shut" x="31" y="30" width="7" height="2" fill="#1e1f26"></rect>
+      <!-- Being petted: a happy ^ eye and a blush. -->
+      <g class="joy" fill="#1e1f26">
+        <rect x="31" y="29" width="2" height="2"></rect>
+        <rect x="33" y="27" width="2" height="2"></rect>
+        <rect x="35" y="29" width="2" height="2"></rect>
+      </g>
+      <rect class="blush" x="36" y="32" width="5" height="2" fill="#f08a8a"></rect>
       <rect x="28" y="35" width="6" height="2" fill="#8a4b3a"></rect>
       <g class="torch">
         <rect x="43" y="37" width="3" height="14" fill="#6b4a2b"></rect>

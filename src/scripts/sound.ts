@@ -89,6 +89,21 @@ export function chime(): void {
   setTimeout(() => tone(a, 'square', 1175, 1175, 0.035, 0.16), 95);
 }
 
+/** The mascot being petted: a soft, rising two-note coo. */
+export function coo(): void {
+  const a = audio();
+  if (!a) return;
+  tone(a, 'sine', 520, 700, 0.05, 0.09);
+  setTimeout(() => tone(a, 'sine', 680, 940, 0.045, 0.12), 80);
+}
+
+/** The mascot dancing: a short rising four-note tune. */
+export function jingle(): void {
+  const a = audio();
+  if (!a) return;
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(a, 'square', f, f, 0.03, 0.12), i * 110));
+}
+
 /** The mascot landing after a fall. */
 export function thud(): void {
   const a = audio();

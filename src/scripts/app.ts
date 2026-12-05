@@ -711,8 +711,10 @@ const commands: Command[] = [
   { label: 'Sky: day', hint: 'Sky', run: () => applySetting('sky', 'day') },
   { label: 'Sky: dusk', hint: 'Sky', run: () => applySetting('sky', 'dusk') },
   { label: 'Sky: night', hint: 'Sky', run: () => applySetting('sky', 'night') },
-  { label: 'Wake the mascot', hint: 'Mascot', run: () => pet.wake() },
-  { label: 'Send the mascot to sleep', hint: 'Mascot', run: () => pet.nap() },
+  { label: 'Pet Maxie', hint: 'Mascot', run: () => pet.pet() },
+  { label: 'Make Maxie dance', hint: 'Mascot', run: () => pet.dance() },
+  { label: 'Wake Maxie', hint: 'Mascot', run: () => pet.wake() },
+  { label: 'Send Maxie to sleep', hint: 'Mascot', run: () => pet.nap() },
 ];
 
 const paletteInput = $<HTMLInputElement>('#palette-input');

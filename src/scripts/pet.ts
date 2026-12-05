@@ -2,9 +2,9 @@
 // of the screen, on cards and on terrain, rides them as the page scrolls, and parachutes down
 // when what it's standing on leaves the screen. Animation frames only run while it moves,
 // and it only ever changes `transform`, so it stays cheap on slow phones.
-import { pop, thud } from './sound';
+import { coo, jingle, pop, thud } from './sound';
 
-type Mode = 'idle' | 'walk' | 'drag' | 'fall' | 'float' | 'jump' | 'sleep';
+type Mode = 'idle' | 'walk' | 'drag' | 'fall' | 'float' | 'jump' | 'sleep' | 'sit' | 'dance';
 
 interface Jump {
   x0: number;
@@ -33,6 +33,9 @@ export interface Pet {
   light(on: boolean): void;
   wake(): void;
   nap(): void;
+  /** Hearts, a happy face and a coo. */
+  pet(): void;
+  dance(): void;
 }
 
 const SPEED = 150; // px per second
@@ -43,7 +46,7 @@ const NAP_AFTER = 30_000;
 export function initPet(): Pet {
   const found = document.getElementById('pet');
   if (!found) {
-    return { deliver: (_target, done) => done(), dropParcel() {}, light() {}, wake() {}, nap() {} };
+    return { deliver: (_target, done) => done(), dropParcel() {}, light() {}, wake() {}, nap() {}, pet() {}, dance() {} };
   }
   const pet = found;
   const root = document.documentElement;
@@ -249,7 +252,7 @@ export function initPet(): Pet {
 
   /** Keeps the pet on whatever it's standing on as things move under it. */
   function evaluate() {
-    if (mode !== 'idle' && mode !== 'walk' && mode !== 'sleep') return;
+    if (mode !== 'idle' && mode !== 'walk' && mode !== 'sleep' && mode !== 'sit' && mode !== 'dance') return;
     const px = cx();
 
     if (perch) {
@@ -374,14 +377,166 @@ export function initPet(): Pet {
     if (mode === 'idle') set('sleep');
   }
 
+  // ---------------------------------------------------------------- petting and tricks
+
+  /** Floats a heart or a music note up from his head. With motion off it only fades. */
+  function spawn(kind: 'pet-heart' | 'pet-note', delay = 0) {
+    const el = document.createElement('i');
+    el.className = calm() ? `${kind} still` : kind;
+    if (kind === 'pet-note') el.textContent = Math.random() < 0.5 ? '♪' : '♫';
+    el.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 36)}px`);
+    if (delay) el.style.animationDelay = `${delay}ms`;
+    pet.append(el);
+    setTimeout(() => el.remove(), 1400 + delay);
+  }
+
+  // Petting: hearts, a happy ^ eye and a coo. Rate-limited so stroking him doesn't flood the page.
+  let lastPet = 0;
+  let happyTimer = 0;
+  function petIt(hearts = 2) {
+    const now = performance.now();
+    if (now - lastPet < 260) return;
+    lastPet = now;
+    wake();
+    pet.classList.add('happy');
+    clearTimeout(happyTimer);
+    happyTimer = window.setTimeout(() => pet.classList.remove('happy'), 1400);
+    for (let i = 0; i < (calm() ? 1 : hearts); i++) spawn('pet-heart', i * 120);
+    coo();
+  }
+
+  /** A tap or click: he gets petted, waves and does a little hop. */
   function poke() {
-    if (mode === 'sleep') return wake();
+    if (mode === 'sit') set('idle');
+    petIt(3);
     bump('wave', 900);
     if (mode === 'idle') {
       const s = perch;
       hop(x, y, () => land(s, false));
     }
   }
+
+  // Stroke him with the mouse, back and forth across him, to pet him without clicking.
+  let rubDir = 0;
+  let rubX = 0;
+  let rubTurns: number[] = [];
+  pet.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse' || grab) return;
+    const dx = event.clientX - rubX;
+    rubX = event.clientX;
+    if (Math.abs(dx) < 2) return;
+    const dir = Math.sign(dx);
+    if (dir === rubDir) return;
+    rubDir = dir;
+    const now = performance.now();
+    rubTurns = rubTurns.filter((t) => now - t < 900);
+    rubTurns.push(now);
+    if (rubTurns.length >= 3) petIt(1);
+  });
+  pet.addEventListener('pointerleave', () => {
+    rubTurns = [];
+    rubDir = 0;
+  });
+
+  /** Stops whatever he's doing and stands him still, if he's free for a trick. */
+  function ready(): boolean {
+    if (job || mode === 'drag' || mode === 'fall' || mode === 'float' || mode === 'jump') return false;
+    target = null;
+    onArrive = null;
+    stopDance();
+    if (mode !== 'idle') set('idle');
+    lastActive = performance.now();
+    return true;
+  }
+
+  // Sitting lasts until he's tapped, told to stand or something moves him.
+  function sit() {
+    if (!ready()) return;
+    set('sit');
+    draw();
+  }
+
+  let danceTimer = 0;
+  let noteTimer = 0;
+  function stopDance() {
+    clearTimeout(danceTimer);
+    clearInterval(noteTimer);
+    if (mode === 'dance') set('idle');
+  }
+  function dance() {
+    if (!ready()) return;
+    set('dance');
+    jingle();
+    spawn('pet-note');
+    noteTimer = window.setInterval(() => spawn('pet-note'), 450);
+    danceTimer = window.setTimeout(stopDance, 3600);
+  }
+
+  function wave() {
+    wake();
+    bump('wave', 900);
+    pop();
+  }
+
+  function sleep() {
+    if (ready()) nap();
+  }
+
+  // Right-click him, or hold him for half a second on a phone, for a menu of tricks.
+  const menu = document.createElement('div');
+  menu.className = 'pet-menu';
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', 'Maxie');
+  menu.hidden = true;
+  document.body.append(menu);
+
+  function openMenu(px: number, py: number) {
+    const items: [string, string, () => void][] = [
+      ['♥', 'Pet', () => petIt(3)],
+      mode === 'sit' ? ['▲', 'Stand up', () => ready() && bump('land')] : ['▼', 'Sit', sit],
+      ['♪', 'Dance', dance],
+      ['o/', 'Wave', wave],
+      mode === 'sleep' ? ['☼', 'Wake up', wake] : ['z', 'Sleep', sleep],
+    ];
+    const title = document.createElement('p');
+    title.className = 'pet-menu-title';
+    title.textContent = 'Maxie';
+    menu.replaceChildren(
+      title,
+      ...items.map(([icon, label, run]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('role', 'menuitem');
+        const mark = document.createElement('span');
+        mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = icon;
+        button.append(mark, label);
+        button.addEventListener('click', () => {
+          closeMenu();
+          run();
+        });
+        return button;
+      }),
+    );
+    menu.hidden = false;
+    const w = menu.offsetWidth;
+    const h = menu.offsetHeight;
+    menu.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, px + 12))}px`;
+    menu.style.top = `${Math.max(8, Math.min(innerHeight - h - 8, py - h - 12))}px`;
+  }
+
+  function closeMenu() {
+    menu.hidden = true;
+  }
+
+  pet.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    openMenu(event.clientX, event.clientY);
+  });
+  document.addEventListener('pointerdown', (event) => !menu.hidden && !menu.contains(event.target as Node) && closeMenu(), true);
+  document.addEventListener('keydown', (event) => event.key === 'Escape' && closeMenu());
+  addEventListener('scroll', () => !menu.hidden && closeMenu(), { passive: true, capture: true });
+  addEventListener('resize', closeMenu);
 
   // ---------------------------------------------------------------- behaviour
 
@@ -468,9 +623,11 @@ export function initPet(): Pet {
   }
 
   // Pick it up and drop it, onto a card or the ground.
-  let grab: { id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null = null;
+  let grab: { id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean; held: boolean } | null = null;
+  let holdTimer = 0;
 
   pet.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return; // a right-click opens the menu instead
     event.preventDefault();
     pet.setPointerCapture(event.pointerId);
     const box = pet.getBoundingClientRect();
@@ -481,15 +638,25 @@ export function initPet(): Pet {
       ox: event.clientX - box.left,
       oy: box.bottom - event.clientY,
       moved: false,
+      held: false,
     };
     lastActive = performance.now();
+    // Held still for half a second: open the tricks menu (how phones get it, with no right-click).
+    clearTimeout(holdTimer);
+    holdTimer = window.setTimeout(() => {
+      if (!grab || grab.moved) return;
+      grab.held = true;
+      openMenu(grab.sx, grab.sy);
+    }, 520);
   });
 
   pet.addEventListener('pointermove', (event) => {
-    if (!grab || event.pointerId !== grab.id) return;
+    if (!grab || event.pointerId !== grab.id || grab.held) return;
     if (!grab.moved) {
       if (Math.hypot(event.clientX - grab.sx, event.clientY - grab.sy) < 6) return;
+      clearTimeout(holdTimer);
       grab.moved = true;
+      stopDance();
       target = null;
       onArrive = null;
       jump = null;
@@ -503,9 +670,11 @@ export function initPet(): Pet {
 
   const release = (event: PointerEvent) => {
     if (!grab || event.pointerId !== grab.id) return;
-    const moved = grab.moved;
+    clearTimeout(holdTimer);
+    const { moved, held } = grab;
     grab = null;
     lastActive = performance.now();
+    if (held) return;
     if (!moved) return poke();
     set('idle');
     fall(false);
@@ -549,5 +718,7 @@ export function initPet(): Pet {
     light: (on) => pet.classList.toggle('torch', on),
     wake,
     nap,
+    pet: () => petIt(3),
+    dance,
   };
 }
