@@ -256,9 +256,6 @@ body::before {
 .caret { display: inline-block; width: 0.55em; height: 1em; margin-left: 4px; background: currentColor; vertical-align: -0.12em; animation: blinkc 1s steps(2) infinite; }
 @keyframes blinkc { to { opacity: 0; } }
 .lead { max-width: 50ch; font-size: clamp(16px, 1.6vw, 19px); }
-.cue { display: flex; align-items: center; gap: 10px; margin-top: 26px; font: 600 13px var(--font-d); letter-spacing: 0.08em; text-transform: uppercase; }
-.cue i { width: 12px; height: 12px; background: currentColor; clip-path: polygon(0 0, 100% 0, 100% 34%, 50% 100%, 0 34%); animation: nudge 1.2s ease-in-out infinite alternate; }
-@keyframes nudge { to { transform: translate3d(0, 7px, 0); } }
 @media (min-width: 900px) { .hero { max-width: 620px; margin-left: var(--gut); } }
 
 /* Anton himself, standing in the world: warm rim light from the dusk sun, a slow breath, a floating name tag. */
